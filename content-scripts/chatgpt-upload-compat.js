@@ -1,12 +1,17 @@
-// ChatGPT Cross-Origin Iframe Upload Compatibility (MAIN world, document_start)
+// ChatGPT Cross-Origin Iframe & React 19 / Lexical / ProseMirror / Codex MAIN-World Bridge (document_start)
 // 1. Disables `window.showOpenFilePicker` inside cross-origin subframes so clicking
 //    ChatGPT's native "+" -> "Upload from computer" on macOS/Windows uses standard
 //    `<input type="file">` instead of throwing a cross-origin SecurityError.
-// 2. Exposes a same-document MAIN-world File/DataTransfer bridge so programmatic
-//    uploads construct genuine MAIN-world `window.File` & `ClipboardEvent` instances
-//    for React 19 / ProseMirror without isolated-world prototype mismatches.
+// 2. Exposes a synchronous DOM-attribute bridge (`__prismcanvas_main_bridge__`) so isolated
+//    content scripts can write text, paste files, and submit forms in ChatGPT's genuine
+//    MAIN world (updating React 19 `_valueTracker`, Lexical/ProseMirror ClipboardEvent,
+//    and Codex task inputs reliably without cross-world CustomEvent.detail null loss).
 (function () {
   'use strict';
+
+  const BRIDGE_EVENT = '__prismcanvas_main_bridge__';
+  const BRIDGE_REQ_ATTR = 'data-prismcanvas-bridge-req';
+  const BRIDGE_RES_ATTR = 'data-prismcanvas-bridge-res';
 
   let isSubframe = false;
   try {
@@ -14,77 +19,362 @@
   } catch {
     isSubframe = true;
   }
-  if (!isSubframe) {
-    return;
-  }
 
-  // Remove File System Access picker in cross-origin iframes (blocked by Chromium security policy)
-  // so react-dropzone / ChatGPT falls back cleanly to <input type="file"> just like Safari on macOS.
-  try {
-    if ('showOpenFilePicker' in window) {
-      delete window.showOpenFilePicker;
-    }
-    if (window.Window && 'showOpenFilePicker' in window.Window.prototype) {
-      delete window.Window.prototype.showOpenFilePicker;
-    }
-  } catch {
+  if (isSubframe) {
+    // Remove File System Access picker in cross-origin iframes (blocked by Chromium security policy)
+    // so react-dropzone / ChatGPT falls back cleanly to <input type="file"> just like Safari on macOS.
     try {
-      Object.defineProperty(window, 'showOpenFilePicker', {
-        configurable: true,
-        writable: true,
-        value: undefined
-      });
+      if ('showOpenFilePicker' in window) {
+        delete window.showOpenFilePicker;
+      }
+      if (window.Window && 'showOpenFilePicker' in window.Window.prototype) {
+        delete window.Window.prototype.showOpenFilePicker;
+      }
     } catch {
-      // Ignore if non-configurable
+      try {
+        Object.defineProperty(window, 'showOpenFilePicker', {
+          configurable: true,
+          writable: true,
+          value: undefined
+        });
+      } catch {
+        // Ignore if non-configurable
+      }
     }
   }
 
-  // MAIN-world upload bridge for isolated content script fallback
-  window.addEventListener('__prismcanvas_main_upload__', (event) => {
-    const detail = event?.detail;
-    if (!detail || !(detail.buffer instanceof ArrayBuffer)) {
-      return;
+  function decodeBase64ToUint8Array(base64) {
+    const bin = window.atob(base64);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
     }
-    try {
-      const fileName = String(detail.name || 'image.png');
-      const mimeType = String(detail.type || 'image/png');
-      const mode = String(detail.mode || 'auto');
-      const file = new window.File([detail.buffer], fileName, {
-        type: mimeType,
-        lastModified: Date.now()
-      });
-      const dt = new window.DataTransfer();
-      dt.items.add(file);
+    return bytes;
+  }
 
-      if (mode === 'input' || mode === 'auto') {
-        const form = document.querySelector('form[data-chatgpt-composer]') ||
-          document.querySelector('#prompt-textarea')?.closest('form');
-        const input = (form || document).querySelector(
-          'input[type="file"][data-testid="file-upload-input"]:not([capture]), input[type="file"]:not([capture])'
-        );
-        if (input) {
-          input.files = dt.files;
-          input.dispatchEvent(new window.Event('change', { bubbles: true }));
-          if (mode === 'input') return;
+  function setReactFormControlValue(element, nextValue) {
+    const tag = element.tagName;
+    const proto = tag === 'TEXTAREA'
+      ? window.HTMLTextAreaElement?.prototype
+      : window.HTMLInputElement?.prototype;
+    const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+    const previousValue = element.value;
+    if (descriptor && typeof descriptor.set === 'function') {
+      descriptor.set.call(element, nextValue);
+    } else {
+      element.value = nextValue;
+    }
+    // Reset React 16-19 MAIN-world _valueTracker so React sees the state transition!
+    const tracker = element._valueTracker;
+    if (tracker && typeof tracker.setValue === 'function') {
+      tracker.setValue(previousValue);
+    }
+    element.dispatchEvent(new window.InputEvent('input', {
+      bubbles: true,
+      composed: true,
+      inputType: nextValue ? 'insertText' : 'deleteContentBackward',
+      data: nextValue || null
+    }));
+    element.dispatchEvent(new window.Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function readRichEditorPlainText(editor) {
+    if (!editor) return '';
+    if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+      return (editor.value || '').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\u00A0/g, ' ').replace(/\r\n?/g, '\n').trim();
+    }
+    return (editor.innerText || editor.textContent || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/\r\n?/g, '\n')
+      .trim();
+  }
+
+  function writeMainWorldEditorText(editor, text) {
+    if (!editor) return { ok: false, reason: 'no-editor' };
+    const normalizedExpected = String(text || '')
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/\r\n?/g, '\n')
+      .trim();
+
+    if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+      if (document.hasFocus()) {
+        try {
+          editor.focus?.({ preventScroll: true });
+        } catch {
+          // Ignore focus restriction
         }
       }
+      setReactFormControlValue(editor, normalizedExpected ? text : '');
+      return { ok: true, method: 'react-value-setter' };
+    }
 
-      if (mode === 'paste' || mode === 'auto') {
-        const editor = document.querySelector('form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]') ||
-          document.querySelector('#prompt-textarea') ||
-          document.querySelector('[contenteditable="true"]');
-        if (editor) {
-          const pasteEvt = new window.ClipboardEvent('paste', {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            clipboardData: dt
-          });
-          editor.dispatchEvent(pasteEvt);
+    // Contenteditable (ProseMirror / Lexical [data-composer-markdown] / CodeMirror .cm-content)
+    // Only call .focus() when this subframe already holds focus (respects focus-without-user-activation policy in Edge/Chrome).
+    if (document.hasFocus()) {
+      try {
+        editor.focus?.({ preventScroll: true });
+        const sel = window.getSelection?.();
+        if (sel) {
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          sel.removeAllRanges();
+          sel.addRange(range);
         }
+      } catch {
+        // Ignore selection restrictions
+      }
+    }
+
+    // Clear existing content first when requested text is empty
+    if (!normalizedExpected) {
+      let cleared = false;
+      try {
+        cleared = document.execCommand('delete', false, null);
+      } catch {
+        cleared = false;
+      }
+      if (!cleared || readRichEditorPlainText(editor)) {
+        const p = document.createElement('p');
+        p.appendChild(document.createElement('br'));
+        editor.replaceChildren(p);
+        editor.dispatchEvent(new window.InputEvent('input', {
+          bubbles: true,
+          composed: true,
+          inputType: 'deleteContentBackward',
+          data: null
+        }));
+      }
+      return { ok: true, method: 'clear' };
+    }
+
+    // Strategy A: Genuine MAIN-world DataTransfer + ClipboardEvent('paste')
+    // Handled synchronously/microtask-cleanly by ProseMirror, Lexical, and CodeMirror even without OS window focus!
+    try {
+      if (readRichEditorPlainText(editor)) {
+        try {
+          document.execCommand('delete', false, null);
+        } catch {
+          // Ignore
+        }
+      }
+      const dt = new window.DataTransfer();
+      dt.setData('text/plain', text);
+      const pasteEvent = new window.ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clipboardData: dt
+      });
+      editor.dispatchEvent(pasteEvent);
+      if (pasteEvent.defaultPrevented || readRichEditorPlainText(editor) === normalizedExpected) {
+        return { ok: true, method: 'main-paste', defaultPrevented: pasteEvent.defaultPrevented };
+      }
+    } catch {
+      // Continue to Strategy B
+    }
+
+    // Strategy B: Cancelable InputEvent('beforeinput') for Lexical / Slate / modern editors
+    try {
+      const beforeInput = new window.InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        inputType: 'insertText',
+        data: text
+      });
+      editor.dispatchEvent(beforeInput);
+      if (beforeInput.defaultPrevented || readRichEditorPlainText(editor) === normalizedExpected) {
+        return { ok: true, method: 'main-beforeinput', defaultPrevented: beforeInput.defaultPrevented };
+      }
+    } catch {
+      // Continue to Strategy C
+    }
+
+    // Strategy C: Native execCommand('insertText')
+    try {
+      if (document.execCommand('insertText', false, text) && readRichEditorPlainText(editor) === normalizedExpected) {
+        return { ok: true, method: 'execCommand' };
+      }
+    } catch {
+      // Continue to Strategy D
+    }
+
+    // Strategy D: Structured <p> block replacement + InputEvent
+    const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+    const nodes = lines.map((line) => {
+      const p = document.createElement('p');
+      if (line) p.appendChild(document.createTextNode(line));
+      else p.appendChild(document.createElement('br'));
+      return p;
+    });
+    editor.replaceChildren(...nodes);
+    editor.dispatchEvent(new window.InputEvent('input', {
+      bubbles: true,
+      composed: true,
+      inputType: 'insertText',
+      data: text
+    }));
+    editor.dispatchEvent(new window.Event('change', { bubbles: true }));
+    return { ok: true, method: 'dom-blocks' };
+  }
+
+  function triggerMainWorldSubmit(target, payload = {}) {
+    const mode = payload.mode || 'auto';
+    if (target && target.matches?.('button, [role="button"], input[type="submit"]') && mode !== 'enter-only') {
+      try {
+        const rect = target.getBoundingClientRect?.() || { left: 0, top: 0, width: 10, height: 10 };
+        const clientX = rect.left + rect.width / 2;
+        const clientY = rect.top + rect.height / 2;
+        const mouseInit = { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, button: 0 };
+        if (typeof window.PointerEvent === 'function') {
+          target.dispatchEvent(new window.PointerEvent('pointerdown', { ...mouseInit, pointerId: 1, isPrimary: true, buttons: 1 }));
+        }
+        target.dispatchEvent(new window.MouseEvent('mousedown', { ...mouseInit, buttons: 1 }));
+        if (typeof window.PointerEvent === 'function') {
+          target.dispatchEvent(new window.PointerEvent('pointerup', { ...mouseInit, pointerId: 1, isPrimary: true, buttons: 0 }));
+        }
+        target.dispatchEvent(new window.MouseEvent('mouseup', { ...mouseInit, buttons: 0 }));
+        target.click();
+        return { ok: true, method: 'button-click' };
+      } catch {
+        // Fall through to form/enter
+      }
+    }
+
+    const editor = target && !target.matches?.('button, [role="button"], input[type="submit"]')
+      ? target
+      : document.querySelector('[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"], #prompt-textarea, main textarea:not([readonly]):not([disabled]), main [contenteditable="true"]');
+
+    const form = editor?.form || editor?.closest?.('form') || target?.closest?.('form') || null;
+    if (form && mode === 'request-submit' && typeof form.requestSubmit === 'function') {
+      try {
+        form.requestSubmit();
+        return { ok: true, method: 'form-requestSubmit' };
+      } catch {
+        // Fall through to Enter key
+      }
+    }
+
+    if (editor) {
+      if (document.hasFocus()) {
+        try {
+          editor.focus?.({ preventScroll: true });
+        } catch {
+          // Ignore
+        }
+      }
+      const keyInit = {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false
+      };
+      const kd = new window.KeyboardEvent('keydown', keyInit);
+      editor.dispatchEvent(kd);
+      if (!kd.defaultPrevented) {
+        editor.dispatchEvent(new window.KeyboardEvent('keypress', keyInit));
+      }
+      editor.dispatchEvent(new window.KeyboardEvent('keyup', keyInit));
+      if (!kd.defaultPrevented && form && typeof form.requestSubmit === 'function') {
+        try {
+          form.requestSubmit();
+          return { ok: true, method: 'enter-plus-requestSubmit' };
+        } catch {
+          // Ignore
+        }
+      }
+      return { ok: true, method: 'enter-key', defaultPrevented: kd.defaultPrevented };
+    }
+
+    return { ok: false, reason: 'no-submit-target' };
+  }
+
+  function triggerMainWorldUpload(target, payload = {}) {
+    const base64 = String(payload.base64 || '');
+    if (!base64) return { ok: false, reason: 'empty-base64' };
+    const fileName = String(payload.name || 'image.png');
+    const mimeType = String(payload.type || 'image/png');
+    const mode = String(payload.mode || 'auto');
+    const bytes = decodeBase64ToUint8Array(base64);
+    const file = new window.File([bytes], fileName, {
+      type: mimeType,
+      lastModified: Date.now()
+    });
+    const dt = new window.DataTransfer();
+    dt.items.add(file);
+
+    if (mode === 'input' || mode === 'auto') {
+      const input = target?.matches?.('input[type="file"]')
+        ? target
+        : (
+          document.querySelector('[data-chatgpt-composer] input[type="file"]:not([capture])') ||
+          document.querySelector('form input[type="file"]:not([capture])') ||
+          document.querySelector('input[type="file"]:not([capture])')
+        );
+      if (input) {
+        input.files = dt.files;
+        input.dispatchEvent(new window.Event('change', { bubbles: true }));
+        if (mode === 'input') return { ok: true, method: 'main-input' };
+      }
+    }
+
+    if (mode === 'paste' || mode === 'auto') {
+      const editor = (target && !target.matches?.('input[type="file"]') && target !== document.documentElement)
+        ? target
+        : (
+          document.querySelector('[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"]') ||
+          document.querySelector('#prompt-textarea') ||
+          document.querySelector('main [contenteditable="true"], main textarea:not([readonly]):not([disabled])') ||
+          document.querySelector('[contenteditable="true"]')
+        );
+      if (editor) {
+        const pasteEvt = new window.ClipboardEvent('paste', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          clipboardData: dt
+        });
+        editor.dispatchEvent(pasteEvt);
+        return { ok: true, method: 'main-paste', defaultPrevented: pasteEvt.defaultPrevented };
+      }
+    }
+
+    return { ok: false, reason: 'no-upload-target' };
+  }
+
+  window.addEventListener(BRIDGE_EVENT, (event) => {
+    const target = event?.target;
+    if (!target || typeof target.getAttribute !== 'function') return;
+    const raw = target.getAttribute(BRIDGE_REQ_ATTR);
+    if (!raw) return;
+    let response = { ok: false, reason: 'unhandled' };
+    try {
+      const payload = JSON.parse(raw);
+      if (payload?.op === 'write-text') {
+        response = writeMainWorldEditorText(target, payload.text ?? '');
+      } else if (payload?.op === 'submit') {
+        response = triggerMainWorldSubmit(target, payload);
+      } else if (payload?.op === 'upload-file') {
+        response = triggerMainWorldUpload(target, payload);
       }
     } catch (err) {
-      console.warn('[PrismCanvas] MAIN-world upload fallback error:', err);
+      response = { ok: false, reason: String(err?.message || err) };
     }
-  });
+    try {
+      target.setAttribute(BRIDGE_RES_ATTR, JSON.stringify(response));
+    } catch {
+      // Ignore attribute serialization errors
+    }
+  }, true);
 })();

@@ -177,7 +177,12 @@ export function isProviderCurrentUrl(providerId, rawUrl) {
 
   switch (providerId) {
     case 'chatgpt':
-      return url.pathname.startsWith('/c/') && url.searchParams.get('temporary-chat') !== 'true';
+      return (
+        (url.pathname.startsWith('/c/') ||
+          /^\/(?:g\/[^/]+|work)\/c\/[a-z0-9-]+/i.test(url.pathname) ||
+          /^\/codex\/(?:(?:tasks|c|s|runs)\/)?[a-z0-9_-]{3,}/i.test(url.pathname)) &&
+        url.searchParams.get('temporary-chat') !== 'true'
+      );
     case 'claude':
       return url.pathname.startsWith('/chat/') && !url.searchParams.has('incognito');
     case 'gemini': {

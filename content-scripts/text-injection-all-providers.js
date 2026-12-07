@@ -129,9 +129,11 @@
   const USER_FOCUS_RESTORE_WINDOW_MS = 2000;
   const CHATGPT_STOP_BUTTON_SELECTOR = [
     'button[data-testid="stop-button"]', 'button[data-testid="stop-generating-button"]',
+    'button[data-testid*="stop-button" i]', 'button[data-testid*="stop-streaming" i]',
     'button[aria-label="Stop generating"]', 'button[aria-label="Stop streaming"]', 'button[aria-label="Stop response"]',
+    'button[aria-label*="Stop generating" i]', 'button[aria-label*="Stop streaming" i]', 'button[aria-label*="Stop task" i]',
     'button[aria-label="停止生成"]', 'button[aria-label="停止回答"]', 'button[aria-label="停止流式传输"]',
-    'button[aria-label="停止"]', 'button[aria-label="停止產生"]'
+    'button[aria-label="停止"]', 'button[aria-label="停止產生"]', 'button[aria-label*="停止生成"]', 'button[aria-label*="停止任务"]'
   ].join(', ');
   const AISTUDIO_STOP_BUTTON_SELECTORS = [
     'ms-run-button .spin',
@@ -400,10 +402,27 @@
     chatgpt: [
       'button[data-testid="send-button"]',
       'button[data-testid="fruitjuice-send-button"]',
+      'button[data-testid="composer-send-button"]',
+      'button[data-testid="composer-submit-button"]',
+      'button[data-testid*="send-button" i]',
+      'button[data-testid*="submit-button" i]',
       'button[aria-label="Send prompt"]',
       'button[aria-label="Send message"]',
       'button[aria-label="Send"]',
-      'form button[type="submit"]'
+      'button[aria-label*="Send prompt" i]',
+      'button[aria-label*="Send message" i]',
+      'button[aria-label*="Submit" i]',
+      'button[aria-label*="Ask Codex" i]',
+      'button[aria-label="发送提示"]',
+      'button[aria-label="发送提示词"]',
+      'button[aria-label="发送消息"]',
+      'button[aria-label="发送"]',
+      'button[aria-label="提交"]',
+      'button[aria-label*="发送提示"]',
+      'button[aria-label*="提交任务"]',
+      'button[aria-label*="开始构建"]',
+      'form button[type="submit"]',
+      '[data-chatgpt-composer] button[type="submit"]'
     ],
     claude: [
       'button[aria-label="Send Message"]',
@@ -503,12 +522,18 @@
   // Provider-specific new chat button selectors and URLs
   const NEW_CHAT_BUTTON_SELECTORS = {
     chatgpt: [
+      '[data-testid="create-new-chat-button"]',
+      '[data-testid="new-chat-button"]',
       'a[aria-label="New chat"]',
       'button[aria-label="New chat"]',
+      'a[aria-label="新聊天"]',
+      'button[aria-label="新聊天"]',
+      'a[aria-label="新建对话"]',
+      'button[aria-label="新建对话"]',
+      'a[href="/codex"]',
       'a[href="/"]',
       'nav a[href="/"]',
-      'aside a[href="/"]',
-      '[data-testid="new-chat-button"]'
+      'aside a[href="/"]'
     ],
     claude: [
       'button[aria-label="Start new chat"]',
@@ -2084,11 +2109,27 @@
 
     console.log('[Text Injection] Attempting to click send button for provider:', provider);
 
-    // ChatGPT's send button lives in the composer's form; DeepSeek's lives in the
+    if (provider === 'chatgpt') {
+      const composerSend = getChatgptComposer()?.findSendButton?.();
+      if (composerSend && isProviderSendControlEnabled('chatgpt', composerSend)) {
+        const chatgptCandidateText = readChatgptEditorText(findProviderInput('chatgpt'));
+        const chatgptStartHref = window.location.href;
+        const chatgptWasBusyBeforeSend = Boolean(findChatgptBusyButton());
+        invokeChatgptMainBridge(composerSend, { op: 'submit', mode: 'auto' });
+        if (chatgptCandidateText.trim().length > 0) {
+          confirmAndRecordChatgptSend(chatgptCandidateText, chatgptStartHref, {
+            wasBusyBeforeSend: chatgptWasBusyBeforeSend
+          });
+        }
+        return true;
+      }
+    }
+
+    // ChatGPT's send button lives in the composer container/form; DeepSeek's lives in the
     // composer ancestor. Scoping the search keeps unrelated toolbar/inline buttons
     // from being clicked.
     const searchRoot = provider === 'chatgpt'
-      ? getChatgptComposer()?.findForm() || document
+      ? getChatgptComposer()?.findComposerContainer?.() || getChatgptComposer()?.findForm() || document
       : provider === 'deepseek'
         ? findClosestAncestorContaining(findProviderInput('deepseek'), 'div[role="button"], button') || document
         : document;
@@ -2201,6 +2242,14 @@
     }
 
     // Special handling for providers that can fall back to Enter on the editor
+    if (provider === 'chatgpt') {
+      const chatgptInput = findProviderInput('chatgpt');
+      if (chatgptInput) {
+        const res = invokeChatgptMainBridge(chatgptInput, { op: 'submit', mode: 'enter-only' });
+        if (res?.ok) return true;
+      }
+    }
+
     if (
       provider === 'kimi' ||
       provider === 'doubao' ||
@@ -3248,6 +3297,9 @@
       if (node.nodeType !== 1) {
         return '';
       }
+      if (node.getAttribute?.('aria-hidden') === 'true' || node.hasAttribute?.('hidden')) {
+        return '';
+      }
       if (node.tagName === 'BR') {
         return '\n';
       }
@@ -3354,7 +3406,7 @@
 
   function getComposerRootForAttachmentCheck(provider, input) {
     if (provider === 'chatgpt') {
-      return getChatgptComposerForm(input) || input?.parentElement || null;
+      return getChatgptComposer()?.findComposerContainer?.(input) || getChatgptComposerForm(input) || input?.parentElement || null;
     }
     if (provider === 'deepseek') return getDeepSeekComposer();
     if (provider === 'kimi') return getKimiComposer();
@@ -5384,7 +5436,8 @@
   }
 
   function getChatgptComposerForm(editor) {
-    return window.PrismCanvasChatgptComposer?.findForm(editor) || null;
+    const composer = window.PrismCanvasChatgptComposer;
+    return composer?.findForm(editor) || composer?.findComposerContainer?.(editor) || null;
   }
 
   /**
@@ -5792,20 +5845,52 @@
     }
   }
 
-  async function dispatchChatgptMainWorldBridge(file, mode = 'auto') {
+  const CHATGPT_MAIN_BRIDGE_EVENT = '__prismcanvas_main_bridge__';
+  const CHATGPT_MAIN_BRIDGE_REQ_ATTR = 'data-prismcanvas-bridge-req';
+  const CHATGPT_MAIN_BRIDGE_RES_ATTR = 'data-prismcanvas-bridge-res';
+
+  function invokeChatgptMainBridge(targetElement, payload) {
+    const target = targetElement?.isConnected ? targetElement : document.documentElement;
+    if (!target || typeof target.setAttribute !== 'function') return null;
+    try {
+      target.setAttribute(CHATGPT_MAIN_BRIDGE_REQ_ATTR, JSON.stringify(payload));
+      target.dispatchEvent(new Event(CHATGPT_MAIN_BRIDGE_EVENT, { bubbles: true }));
+      const rawRes = target.getAttribute(CHATGPT_MAIN_BRIDGE_RES_ATTR);
+      return rawRes ? JSON.parse(rawRes) : null;
+    } catch {
+      return null;
+    } finally {
+      try {
+        target.removeAttribute(CHATGPT_MAIN_BRIDGE_REQ_ATTR);
+        target.removeAttribute(CHATGPT_MAIN_BRIDGE_RES_ATTR);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const chunkSize = 0x8000;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  async function dispatchChatgptMainWorldBridge(file, mode = 'auto', targetElement = null) {
     try {
       const buffer = await file.arrayBuffer();
-      window.dispatchEvent(
-        new CustomEvent('__prismcanvas_main_upload__', {
-          detail: {
-            buffer,
-            name: file.name,
-            type: file.type || 'image/png',
-            mode
-          }
-        })
-      );
-      return true;
+      const base64 = arrayBufferToBase64(buffer);
+      const res = invokeChatgptMainBridge(targetElement || findProviderInput('chatgpt') || document.documentElement, {
+        op: 'upload-file',
+        base64,
+        name: file.name,
+        type: file.type || 'image/png',
+        mode
+      });
+      return Boolean(res?.ok);
     } catch {
       return false;
     }
@@ -8156,36 +8241,68 @@
     workspaceWritingDraft = true;
     try {
       const expected = normalizeChatgptDraftText(text);
-      if (editor.matches('textarea, input')) {
-        setFormControlValue(editor, expected ? text : '');
-        return !expected || readWorkspaceDraft(provider, editor) === expected;
+      const getLiveEditor = () => (editor?.isConnected ? editor : findProviderInput(provider)) || editor;
+      const isGeminiQuill = () => {
+        const live = getLiveEditor();
+        return provider === 'gemini' && Boolean(live?.classList?.contains('ql-editor'));
+      };
+      const isWritten = () => {
+        const live = getLiveEditor();
+        return Boolean(live) &&
+          readWorkspaceDraft(provider, live) === expected &&
+          (!isGeminiQuill() || !live.classList.contains('ql-blank'));
+      };
+      const waitBrieflyForWrite = async (timeoutMs = 200) => {
+        const until = Date.now() + timeoutMs;
+        while (Date.now() < until) {
+          if (isWritten()) return true;
+          await sleep(35);
+        }
+        return isWritten();
+      };
+
+      // ChatGPT 6.x (Lexical/ProseMirror [data-composer-markdown]) & Codex/Work mode (React 19 textarea / rich editor):
+      // Execute inside MAIN world first so React _valueTracker and Lexical/ProseMirror paste state stay 100% synced.
+      if (provider === 'chatgpt') {
+        const bridgeRes = invokeChatgptMainBridge(editor, {
+          op: 'write-text',
+          text: expected ? text : ''
+        });
+        if (bridgeRes?.ok) {
+          if (!expected || isWritten() || await waitBrieflyForWrite(220)) {
+            return true;
+          }
+        }
       }
-      if (previous || readWorkspaceDraft(provider, editor)) {
-        clearRichTextInput(provider, editor, { focus: false });
+
+      const liveTarget = getLiveEditor();
+      if (liveTarget?.matches?.('textarea, input')) {
+        setFormControlValue(liveTarget, expected ? text : '');
+        return !expected || isWritten() || await waitBrieflyForWrite(120);
+      }
+      if (previous || readWorkspaceDraft(provider, liveTarget)) {
+        clearRichTextInput(provider, liveTarget, { focus: false });
       }
       if (!expected) {
         return true;
       }
 
-      const isGeminiQuill = provider === 'gemini' && editor.classList?.contains('ql-editor');
-      const isWritten = () => readWorkspaceDraft(provider, editor) === expected &&
-        (!isGeminiQuill || !editor.classList.contains('ql-blank'));
-
       // On Gemini (Quill), synthetic ClipboardEvent('paste') is handled asynchronously
       // via setTimeout inside Quill; writing <p> blocks directly lets Quill's own
       // MutationObserver sync the Delta cleanly without focus or duplicate-paste races.
-      if (isGeminiQuill) {
-        writeRichTextBlocks(provider, editor, text);
+      if (isGeminiQuill()) {
+        writeRichTextBlocks(provider, getLiveEditor(), text);
         await sleep(50);
         if (isWritten()) return true;
       }
 
       // 1) Try native insertText only when this frame is actively focused.
       if (document.hasFocus()) {
-        if (readWorkspaceDraft(provider, editor)) {
-          clearRichTextInput(provider, editor, { focus: false });
+        const focusedTarget = getLiveEditor();
+        if (readWorkspaceDraft(provider, focusedTarget)) {
+          clearRichTextInput(provider, focusedTarget, { focus: false });
         }
-        if (injectTextIntoElement(editor, text, provider) && isWritten()) {
+        if (injectTextIntoElement(focusedTarget, text, provider) && (isWritten() || await waitBrieflyForWrite(120))) {
           return true;
         }
       }
@@ -8195,8 +8312,9 @@
       // collide with a subsequent fallback write and duplicate the prompt.
       if (typeof DataTransfer === 'function' && typeof ClipboardEvent === 'function') {
         try {
-          if (readWorkspaceDraft(provider, editor)) {
-            clearRichTextInput(provider, editor, { focus: false });
+          const pasteTarget = getLiveEditor();
+          if (readWorkspaceDraft(provider, pasteTarget)) {
+            clearRichTextInput(provider, pasteTarget, { focus: false });
           }
           const dt = new DataTransfer();
           dt.setData('text/plain', text);
@@ -8209,16 +8327,16 @@
           if (!pasteEvent.clipboardData) {
             Object.defineProperty(pasteEvent, 'clipboardData', { configurable: true, value: dt });
           }
-          editor.dispatchEvent(pasteEvent);
+          pasteTarget.dispatchEvent(pasteEvent);
           if (pasteEvent.defaultPrevented && !isWritten()) {
-            await sleep(80);
+            await waitBrieflyForWrite(140);
           }
           if (isWritten()) {
             return true;
           }
           // If the editor consumed the paste event and wrote something (even slightly delayed),
           // do NOT pile a second DOM write on top of it.
-          if (pasteEvent.defaultPrevented && readWorkspaceDraft(provider, editor)) {
+          if (pasteEvent.defaultPrevented && readWorkspaceDraft(provider, getLiveEditor())) {
             return isWritten();
           }
         } catch {
@@ -8227,9 +8345,8 @@
       }
 
       // 3) Deterministic ProseMirror/Quill <p>-block sync (works reliably without iframe focus).
-      writeRichTextBlocks(provider, editor, text);
-      await sleep(30);
-      return isWritten();
+      writeRichTextBlocks(provider, getLiveEditor(), text);
+      return await waitBrieflyForWrite(120);
     } finally {
       workspaceWritingDraft = false;
     }
@@ -8257,7 +8374,7 @@
     GEMINI_RECEIPT_ATTACHMENT_SELECTOR,
     'user-query-attachments, .user-query-attachments, .query-attachments, .gem-attachment-text, .file-name, .filename',
     '[data-test-id="user-query-attachments"], [data-testid="user-query-attachments"], .user-query-actions',
-    'button, [role="button"], [role="heading"], h1, h2, h3, h4, h5, h6, mat-icon, svg, script, style, template',
+    'button, [role="button"], mat-icon, svg, script, style, template',
     '[hidden], [aria-hidden="true"], [inert], .cdk-visually-hidden, .visually-hidden, .sr-only'
   ].join(', ');
 
@@ -8317,7 +8434,10 @@
           '[data-role="user"]',
           '[class~="group/user-message"]',
           '[data-chatgpt-search-unit-key$=":user"]',
-          '[data-user-message-bubble="true"]'
+          '[data-user-message-bubble="true"]',
+          '[data-testid*="codex-prompt"]',
+          '[data-testid*="task-prompt"]',
+          '[data-testid*="user-prompt"]'
         ].join(', ');
     const nodes = [...document.querySelectorAll(selector)].filter(node => !node.parentElement?.closest(selector));
     if (provider === 'gemini') return nodes.map(getGeminiWorkspaceTurn);
@@ -8331,13 +8451,14 @@
         promptBody = promptBody.cloneNode(true);
         promptBody.querySelectorAll(controls).forEach(element => element.remove());
       }
+      const extractedText = readContentEditableBlockText(promptBody) || promptBody.innerText || promptBody.textContent || '';
       return {
         node,
         id: node.dataset.messageId || node.dataset.turnId ||
           node.dataset.chatgptSearchMessageIds ||
           node.closest('[data-turn-key]')?.dataset.turnKey ||
           node.querySelector('[data-message-id]')?.dataset.messageId || '',
-        text: normalizeWorkspaceTurn(readContentEditableBlockText(promptBody)),
+        text: normalizeWorkspaceTurn(extractedText),
         hasAttachment: Boolean(body.querySelector(`${attachmentSelector}, img[src]`))
       };
     });
@@ -8382,16 +8503,41 @@
   }
 
   function getWorkspaceConversationPath(provider, url = location.href) {
-    const parsed = new URL(url);
-    const pattern = provider === 'gemini'
-      ? /^\/(?:u\/\d+\/)?app\/[a-z0-9-]+\/?$/i
-      : /^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i;
-    return pattern.test(parsed.pathname) && parsed.searchParams.get('temporary-chat') !== 'true'
-      ? parsed.pathname.replace(/\/$/, '') : null;
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return null;
+    }
+    if (provider === 'gemini') {
+      return /^\/(?:u\/\d+\/)?app\/[a-z0-9-]+\/?$/i.test(parsed.pathname)
+        ? parsed.pathname.replace(/\/$/, '')
+        : null;
+    }
+    const isChatPath = /^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i.test(parsed.pathname);
+    const isCodexTaskPath = /^\/codex\/(?:(?:tasks|c|s|runs)\/)?[a-z0-9_-]{3,}\/?$/i.test(parsed.pathname);
+    return (isChatPath || isCodexTaskPath) && parsed.searchParams.get('temporary-chat') !== 'true'
+      ? parsed.pathname.replace(/\/$/, '')
+      : null;
+  }
+
+  function isSameWorkspaceDeliveryPage(provider, startUrl, currentUrl = location.href) {
+    if (startUrl === currentUrl) return true;
+    try {
+      const a = new URL(startUrl);
+      const b = new URL(currentUrl);
+      if (a.origin !== b.origin) return false;
+      const pathA = getWorkspaceConversationPath(provider, startUrl);
+      const pathB = getWorkspaceConversationPath(provider, currentUrl);
+      if (pathA || pathB) return pathA === pathB;
+      return a.pathname.replace(/\/+$/, '') === b.pathname.replace(/\/+$/, '');
+    } catch {
+      return false;
+    }
   }
 
   const WORKSPACE_NATIVE_LABELS = {
-    chatgpt: { chat: ['chat', '聊天', '对话', '對話'], alternate: ['work', '工作'] },
+    chatgpt: { chat: ['chat', '聊天', '对话', '對話'], alternate: ['work', 'codex', '工作'] },
     gemini: { chat: ['chat', 'conversation', '对话', '對話', '聊天'], alternate: ['task', 'tasks', '任务', '任務'] }
   };
 
@@ -8490,8 +8636,47 @@
       .filter(text => failurePattern.test(text)));
   }
 
+  function triggerChatgptSubmitAction(editor, button = null) {
+    if (button) {
+      const bridged = invokeChatgptMainBridge(button, { op: 'submit', mode: 'auto' });
+      if (!bridged?.ok) {
+        button.click();
+      }
+      return true;
+    }
+    if (editor) {
+      const bridged = invokeChatgptMainBridge(editor, { op: 'submit', mode: 'enter-only' });
+      if (bridged?.ok) {
+        return true;
+      }
+      safeFocusElement(editor);
+      const keyInit = {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true
+      };
+      editor.dispatchEvent(new KeyboardEvent('keydown', keyInit));
+      editor.dispatchEvent(new KeyboardEvent('keypress', keyInit));
+      editor.dispatchEvent(new KeyboardEvent('keyup', keyInit));
+      const form = getChatgptComposer()?.findForm?.(editor);
+      if (form && typeof form.requestSubmit === 'function') {
+        try {
+          form.requestSubmit();
+        } catch {
+          // Ignore requestSubmit errors
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
   async function waitForWorkspaceSubmission(provider, before, beforeErrors, expectedText, attachments, deadline, startPath = null) {
-    const confirmBy = Math.min(deadline, Date.now() + 20000);
+    const waitStartedAt = Date.now();
+    const confirmBy = Math.min(deadline, waitStartedAt + 20000);
     const cancelSnapshot = workspaceCancelNonce;
     const expected = normalizeWorkspaceReceiptText(provider, expectedText);
     const previousIds = new Set(before.map(turn => turn.id).filter(Boolean));
@@ -8499,6 +8684,7 @@
     const gemini = provider === 'gemini';
     const previousGeminiTurn = gemini ? before.findLast(turn => turn.inTranscript) : null;
     let sawTurnWithoutPrompt = false;
+    let retriedChatgptFallbackSubmit = false;
     while (Date.now() < confirmBy && workspaceCancelNonce === cancelSnapshot) {
       const turns = getWorkspaceUserTurns(provider);
       const current = gemini ? turns.filter(turn => turn.inTranscript) : turns;
@@ -8510,16 +8696,39 @@
           : current.length > before.length && !previousNodes.has(last.node));
       const editor = findProviderInput(provider);
       const draft = readWorkspaceDraft(provider, editor);
-      const consumed = editor && !draft && getWorkspaceAttachments(provider, editor, attachments).count === 0;
+      const livePath = getWorkspaceConversationPath(provider);
+      const navigatedToFreshTaskOrChat = Boolean(!gemini && !startPath && livePath);
+      const consumed = editor
+        ? (!draft && getWorkspaceAttachments(provider, editor, attachments).count === 0)
+        : navigatedToFreshTaskOrChat;
+
       if (hasNewTurn && matchesWorkspaceTurn(provider, last, expected) && (expected || consumed)) return 'confirmed';
-      // ChatGPT SPA transition to a fresh conversation URL with empty composer + active stop button.
-      if (!gemini && consumed && !sawTurnWithoutPrompt && !startPath && getWorkspaceConversationPath(provider) &&
-          document.querySelector(CHATGPT_STOP_BUTTON_SELECTOR)) {
-        return 'confirmed';
+
+      // ChatGPT / Codex SPA transition or streaming confirmation when composer draft is consumed:
+      if (!gemini && consumed && !sawTurnWithoutPrompt) {
+        const hasStopOrBusy = Boolean(document.querySelector(CHATGPT_STOP_BUTTON_SELECTOR));
+        if (hasStopOrBusy) {
+          return 'confirmed';
+        }
+        if (navigatedToFreshTaskOrChat && Date.now() - waitStartedAt >= 550 &&
+            ![...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error))) {
+          return 'confirmed';
+        }
       }
+
       if (expected && hasNewTurn) sawTurnWithoutPrompt = true;
-      if (!hasNewTurn && !sawTurnWithoutPrompt && editor && !consumed && draft === expectedText &&
-          [...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error))) return 'submission-rejected';
+      if (!hasNewTurn && !sawTurnWithoutPrompt && editor && !consumed && draft === expectedText) {
+        if ([...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error))) {
+          return 'submission-rejected';
+        }
+        // If ChatGPT/Codex button ignored the first click and draft is still sitting unconsumed after 650ms,
+        // fire a one-time fallback submit (MAIN-world button click or Enter/requestSubmit).
+        if (provider === 'chatgpt' && !retriedChatgptFallbackSubmit && Date.now() - waitStartedAt >= 650) {
+          retriedChatgptFallbackSubmit = true;
+          const retryBtn = findWorkspaceSendButton(provider, editor);
+          triggerChatgptSubmitAction(editor, retryBtn || null);
+        }
+      }
       await sleep(150);
     }
     return sawTurnWithoutPrompt ? 'submission-prompt-unconfirmed' : 'submission-unconfirmed';
@@ -8603,9 +8812,12 @@
       const runNonce = workspaceCancelNonce;
       const draftChanged = () => workspaceDraftRevision !== revision;
       const isCancelled = () => workspaceCancelNonce !== runNonce;
-      const canContinue = () => Date.now() < deadline && location.href === url &&
+      const samePage = () => isSameWorkspaceDeliveryPage(provider, url, location.href);
+      const canContinue = () => Date.now() < deadline && samePage() &&
         !workspaceLoginRequired(provider) && !draftChanged() && !isCancelled();
-      const previous = workspaceStage?.url === url ? workspaceStage : null;
+      const previous = workspaceStage && isSameWorkspaceDeliveryPage(provider, workspaceStage.url, url)
+        ? workspaceStage
+        : null;
       let draft = readWorkspaceDraft(provider, editor);
       if (draft && draft !== expectedText && draft !== previous?.text) {
         if (workspaceNativeDraftEdited) {
@@ -8698,10 +8910,11 @@
       const result = createImageInjectionSuccess(succeeded, { includeAttachmentProtocol: attachments.length > 0 });
       const sendReadyBy = Math.min(
         deadline - 1200,
-        Date.now() + (attachments.length ? 16000 + attachments.length * 6000 : 6000)
+        Date.now() + (attachments.length ? 16000 + attachments.length * 6000 : 8500)
       );
       let stableEditor = null;
       let stableSince = 0;
+      let draftReadySince = 0;
       let writes = 0;
       let notReady = 'control-not-found';
       while (canContinue() && Date.now() < sendReadyBy) {
@@ -8716,29 +8929,43 @@
         );
         if (!editor) {
           notReady = 'control-not-found';
+          draftReadySince = 0;
         } else if (current && current !== expectedText && current !== draft && workspaceNativeDraftEdited) {
           return failure('draft-conflict');
         } else if (!workspaceAttachmentsMatch(preview, attachments, { trustCount: true })) {
           notReady = preview && preview.count < attachments.length ? 'attachment-pending' : 'attachment-conflict';
+          draftReadySince = 0;
         } else if (attachments.length && hasWorkspaceRejectedAttachments(provider, editor, attachments)) {
           return failure('type-not-accepted');
         } else if (attachments.length && hasWorkspaceUploadingFiles(provider, editor)) {
           notReady = 'attachment-pending';
+          draftReadySince = 0;
         } else if (current !== expectedText || geminiQuillBlank) {
           notReady = 'draft-unverified';
-          if (writes < 3) {
+          draftReadySince = 0;
+          if (writes < 4) {
             writes += 1;
-            if (!(await writeWorkspacePrompt(provider, editor, current, text))) return failure('control-not-found');
+            const wrote = await writeWorkspacePrompt(provider, editor, current, text);
             if (!canContinue() || workspaceStage !== stage) return failure('control-not-found');
-            stage.text = expectedText;
+            if (wrote || readWorkspaceDraft(provider, findEditor()) === expectedText) {
+              stage.text = expectedText;
+            }
           }
         } else {
+          draftReadySince = draftReadySince || Date.now();
           const button = action === 'submit' ? findWorkspaceSendButton(provider, editor) : null;
-          notReady = action === 'submit' && !button ? 'send-control-unavailable' : '';
+          // Minimalist ChatGPT Codex/Work composers ("随心输入") may submit via Enter without rendering a visible send button.
+          const canSubmitViaChatgptEnter = Boolean(
+            action === 'submit' &&
+            !button &&
+            provider === 'chatgpt' &&
+            Date.now() - draftReadySince >= 650
+          );
+          notReady = action === 'submit' && !button && !canSubmitViaChatgptEnter ? 'send-control-unavailable' : '';
           if (!notReady && stableEditor !== editor) {
             stableEditor = editor;
             stableSince = Date.now();
-          } else if (!notReady && Date.now() - stableSince >= WORKSPACE_DRAFT_SETTLE_MS) {
+          } else if (!notReady && (canSubmitViaChatgptEnter || Date.now() - stableSince >= WORKSPACE_DRAFT_SETTLE_MS)) {
             // A rendered editor can be ahead of the site's internal draft.
             // Recheck the stable draft and live composer before clicking.
             if (action === 'fill') return result;
@@ -8747,7 +8974,11 @@
             if (provider === 'chatgpt') startChatgptSendTracking(data.requestId, provider);
             reportWorkspaceProgress(provider, data.requestId, 'sending');
             try {
-              button.click();
+              if (provider === 'chatgpt') {
+                triggerChatgptSubmitAction(editor, button || null);
+              } else {
+                button.click();
+              }
               const receipt = await waitForWorkspaceSubmission(provider, before, beforeErrors,
                 expectedText, attachments, deadline, startPath);
               if (receipt === 'confirmed') {
@@ -8768,7 +8999,7 @@
       }
       if (draftChanged()) return failure('draft-conflict');
       if (workspaceLoginRequired(provider)) return failure('login-required');
-      return failure(location.href === url && notReady ? notReady : 'control-not-found');
+      return failure(samePage() && notReady ? notReady : 'control-not-found');
     } finally {
       workspaceActionRunning = false;
     }

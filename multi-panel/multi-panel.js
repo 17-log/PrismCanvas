@@ -1149,7 +1149,8 @@ function getSupportedConversationUrl(providerId, rawUrl) {
   const url = new URL(rawUrl);
   if (url.username || url.password || url.port) return null;
   if (providerId === 'chatgpt' &&
-      /^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i.test(url.pathname) &&
+      (/^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i.test(url.pathname) ||
+       /^\/codex\/(?:(?:tasks|c|s|runs)\/)?[a-z0-9_-]{3,}\/?$/i.test(url.pathname)) &&
       url.searchParams.get('temporary-chat') !== 'true') {
     return url.href;
   }
