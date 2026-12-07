@@ -113,29 +113,40 @@
     }
 
     // Contenteditable (ProseMirror / Lexical [data-composer-markdown] / CodeMirror .cm-content)
-    // Only call .focus() when this subframe already holds focus (respects focus-without-user-activation policy in Edge/Chrome).
+    // Only call .focus() when this subframe already holds focus (respects focus-without-user-activation policy in Edge/Chrome),
+    // BUT ALWAYS place a valid DOM Selection range inside `editor` so Turn-2+ unfocused ProseMirror/Lexical paste succeeds!
     if (document.hasFocus()) {
       try {
         editor.focus?.({ preventScroll: true });
+      } catch {
+        // Ignore focus restriction
+      }
+    }
+    const selectAllEditorContents = () => {
+      try {
         const sel = window.getSelection?.();
         if (sel) {
           const range = document.createRange();
           range.selectNodeContents(editor);
           sel.removeAllRanges();
           sel.addRange(range);
+          document.dispatchEvent(new window.Event('selectionchange'));
         }
       } catch {
         // Ignore selection restrictions
       }
-    }
+    };
+    selectAllEditorContents();
 
     // Clear existing content first when requested text is empty
     if (!normalizedExpected) {
       let cleared = false;
-      try {
-        cleared = document.execCommand('delete', false, null);
-      } catch {
-        cleared = false;
+      if (document.hasFocus()) {
+        try {
+          cleared = document.execCommand('delete', false, null);
+        } catch {
+          cleared = false;
+        }
       }
       if (!cleared || readRichEditorPlainText(editor)) {
         const p = document.createElement('p');
@@ -152,14 +163,21 @@
     }
 
     // Strategy A: Genuine MAIN-world DataTransfer + ClipboardEvent('paste')
-    // Handled synchronously/microtask-cleanly by ProseMirror, Lexical, and CodeMirror even without OS window focus!
     try {
       if (readRichEditorPlainText(editor)) {
-        try {
-          document.execCommand('delete', false, null);
-        } catch {
-          // Ignore
+        if (document.hasFocus()) {
+          try {
+            document.execCommand('delete', false, null);
+          } catch {
+            // Ignore
+          }
         }
+        if (readRichEditorPlainText(editor)) {
+          const p = document.createElement('p');
+          p.appendChild(document.createElement('br'));
+          editor.replaceChildren(p);
+        }
+        selectAllEditorContents();
       }
       const dt = new window.DataTransfer();
       dt.setData('text/plain', text);
@@ -170,15 +188,18 @@
         clipboardData: dt
       });
       editor.dispatchEvent(pasteEvent);
-      if (pasteEvent.defaultPrevented || readRichEditorPlainText(editor) === normalizedExpected) {
+      if (readRichEditorPlainText(editor) === normalizedExpected) {
         return { ok: true, method: 'main-paste', defaultPrevented: pasteEvent.defaultPrevented };
       }
+      // If editor consumed paste asynchronously (e.g. Lexical microtask), let caller poll briefly ONLY if editor was touched,
+      // otherwise continue immediately to Strategy B / D so an unfocused no-op preventDefault never leaves Turn 2 empty!
     } catch {
       // Continue to Strategy B
     }
 
     // Strategy B: Cancelable InputEvent('beforeinput') for Lexical / Slate / modern editors
     try {
+      selectAllEditorContents();
       const beforeInput = new window.InputEvent('beforeinput', {
         bubbles: true,
         cancelable: true,
@@ -187,20 +208,23 @@
         data: text
       });
       editor.dispatchEvent(beforeInput);
-      if (beforeInput.defaultPrevented || readRichEditorPlainText(editor) === normalizedExpected) {
+      if (readRichEditorPlainText(editor) === normalizedExpected) {
         return { ok: true, method: 'main-beforeinput', defaultPrevented: beforeInput.defaultPrevented };
       }
     } catch {
       // Continue to Strategy C
     }
 
-    // Strategy C: Native execCommand('insertText')
-    try {
-      if (document.execCommand('insertText', false, text) && readRichEditorPlainText(editor) === normalizedExpected) {
-        return { ok: true, method: 'execCommand' };
+    // Strategy C: Native execCommand('insertText') when frame holds focus
+    if (document.hasFocus()) {
+      try {
+        selectAllEditorContents();
+        if (document.execCommand('insertText', false, text) && readRichEditorPlainText(editor) === normalizedExpected) {
+          return { ok: true, method: 'execCommand' };
+        }
+      } catch {
+        // Continue to Strategy D
       }
-    } catch {
-      // Continue to Strategy D
     }
 
     // Strategy D: Structured <p> block replacement + InputEvent

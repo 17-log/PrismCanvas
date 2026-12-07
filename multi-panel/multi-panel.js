@@ -636,6 +636,7 @@ function enableWorkspacePreview(panel) {
     expandLabel: panel.providerId === 'chatgpt'
       ? getLocalizedText('workspaceExpandGptEdit', '大屏改图')
       : getLocalizedText('workspaceExpandImage', '大屏查看'),
+    regenLabel: getLocalizedText('workspaceRegenerateImage', '重新生成'),
     continueLabel: getLocalizedText('workspaceContinueInWorkbench', 'Continue here'),
     useRefLabel: getLocalizedText('workspaceUseAsRef', 'Use as ref'),
     useRefDoneLabel: getLocalizedText('workspaceUseAsRefDone', 'Added ✓')
@@ -1773,6 +1774,7 @@ function handleProviderStatusMessage(event) {
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_OPEN' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_ZOOM' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_EXPAND' ||
+    data.type === 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT' ||
@@ -1818,6 +1820,10 @@ function handleProviderStatusMessage(event) {
         // Tuck away the workbench composer so ChatGPT's native image canvas & editing toolbar get 100% full-screen height!
         setFocusComposerCollapsed(true);
       }
+      break;
+    }
+    case 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE': {
+      void handleRegenerateGeneratedImage(panel, data.payload);
       break;
     }
     case 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE': {
@@ -2373,13 +2379,18 @@ async function restoreStateIfNeeded() {
 }
 
 function serializeWorkspacePanel(panel) {
+  // Never persist sticky 'alternate' ("工作/Codex") mode for ChatGPT across browser restarts
+  // so fresh AI Image Studio sessions always open in normal ChatGPT image-generation Chat mode!
+  const persistedMode = panel.providerId === 'chatgpt' && panel.nativeModePreference === 'alternate'
+    ? 'chat'
+    : panel.nativeModePreference;
   return {
     id: panel.id,
     providerId: panel.providerId,
     instanceNumber: panel.instanceNumber,
     ...(isGeminiProvider(panel.providerId) ? { geminiAccountIndex: getPanelGeminiAccountIndex(panel) } : {}),
     ...(panel.savedConversationUrl ? { conversationUrl: panel.savedConversationUrl } : {}),
-    ...(panel.nativeModePreference ? { nativeModePreference: panel.nativeModePreference } : {}),
+    ...(persistedMode ? { nativeModePreference: persistedMode } : {}),
     ...(panel.selected === false ? { selected: false } : {})
   };
 }
@@ -2389,6 +2400,11 @@ function getWorkspaceConversationUrl(providerId, rawUrl) {
     const allowed = getSupportedConversationUrl(providerId, rawUrl);
     if (!allowed) return null;
     const url = new URL(allowed);
+    // Do not persist one-shot /codex/... task URLs as savedConversationUrl so reopening the studio
+    // never traps a ChatGPT panel inside a completed Codex coding task!
+    if (providerId === 'chatgpt' && /^\/codex\//i.test(url.pathname)) {
+      return null;
+    }
     return `${url.origin}${url.pathname}`;
   }
   if (isGoogleProvider(providerId) || isCustomWebProvider(providerId) || !isProviderCurrentUrl(providerId, rawUrl)) return null;
@@ -2604,7 +2620,6 @@ async function addPanel(providerId, {
       return;
     }
     if (delivery?.state === 'unknown') {
-      if (!window.confirm(getLocalizedText('workspaceConfirmRetry', 'Have you checked the original chat and confirmed this request was not sent?'))) return;
       void broadcastMessage(batch.text, true, panel, { retryBatch: batch, retryUnknown: true });
     }
   });
@@ -2635,6 +2650,10 @@ async function addPanel(providerId, {
   iframe.setAttribute('allow', 'clipboard-read; clipboard-write');
 
   // Add to panels array before setting src / mounting so load handlers always see panel state
+  // Default fresh ChatGPT Image Studio panels to 'chat' ("聊天") mode rather than sticky 'alternate' ("工作/Codex")
+  const initialModePref = providerId === 'chatgpt' && nativeModePreference === 'alternate'
+    ? 'chat'
+    : (isWorkspaceMode(nativeModePreference) ? nativeModePreference : (providerId === 'chatgpt' ? 'chat' : null));
   const panel = {
     id: panelId,
     providerId,
@@ -2642,8 +2661,9 @@ async function addPanel(providerId, {
     iframe,
     instanceNumber: number,
     selected: selected !== false,
-    nativeModePreference: isWorkspaceMode(nativeModePreference) ? nativeModePreference : null,
-    modeToApply: !restoredConversation && isWorkspaceMode(nativeModePreference) ? nativeModePreference : null,
+    userChoseAlternateMode: false,
+    nativeModePreference: initialModePref,
+    modeToApply: !restoredConversation && isWorkspaceMode(initialModePref) ? initialModePref : null,
     savedConversationUrl: restoredConversation,
     currentUrl: null,
     state: cookieSyncBlocked ? 'blocked' : 'loading',
@@ -3089,7 +3109,11 @@ async function applyWorkspaceBatchMode(mode) {
   document.getElementById('workspace-batch-mode-menu').hidePopover();
   workspaceBatchPending = true;
   try {
-    const applied = await Promise.all(targets.map(panel => requestWorkspaceMode(panel, mode)));
+    for (const panel of targets) {
+      panel.userChoseAlternateMode = mode === 'alternate';
+      panel.nativeModePreference = mode;
+    }
+    const applied = await Promise.all(targets.map(panel => requestWorkspaceMode(panel, mode, true)));
     const count = applied.filter(Boolean).length;
     const remaining = targets.length - count;
     showToast(remaining
@@ -3131,6 +3155,10 @@ function finishWorkspaceMode(panel, confirmed) {
 
 function requestWorkspaceMode(panel, mode, userInitiated = false) {
   if (!isWorkspaceMode(mode) || panel.nativeModeRequest || !panel.nativeModeAvailable) return Promise.resolve(false);
+  if (userInitiated) {
+    panel.userChoseAlternateMode = mode === 'alternate';
+    panel.nativeModePreference = mode;
+  }
   if (panel.nativeMode === mode) {
     updateWorkspaceModeControl(panel);
     return Promise.resolve(true);
@@ -3151,14 +3179,27 @@ function receiveWorkspaceMode(panel, data) {
   if (panel.nativeModeRequest?.mode === panel.nativeMode) {
     finishWorkspaceMode(panel, true);
   }
+  // If a ChatGPT panel opened into "工作" (Work) mode automatically via site cookie without user choosing it,
+  // auto-switch it back to "聊天" (Chat) mode so multi-turn image generation & regeneration work properly!
+  if (panel.providerId === 'chatgpt' && !panel.userChoseAlternateMode &&
+      panel.nativeModeAvailable && panel.nativeMode === 'alternate' &&
+      !panel.nativeModeRequest && !broadcastGate.isActive()) {
+    panel.modeToApply = null;
+    panel.nativeModePreference = 'chat';
+    void requestWorkspaceMode(panel, 'chat', false);
+    updateWorkspaceComposer();
+    return;
+  }
   if (panel.modeToApply && panel.nativeModeAvailable && !broadcastGate.isActive()) {
     const mode = panel.modeToApply;
     panel.modeToApply = null;
     requestWorkspaceMode(panel, mode);
   }
   if (!panel.nativeModeRequest && !panel.modeToApply && panel.nativeMode && panel.nativeMode !== panel.nativeModePreference) {
-    panel.nativeModePreference = panel.nativeMode;
-    scheduleWorkspaceSave();
+    if (!(panel.providerId === 'chatgpt' && panel.nativeMode === 'alternate' && !panel.userChoseAlternateMode)) {
+      panel.nativeModePreference = panel.nativeMode;
+      scheduleWorkspaceSave();
+    }
   }
   updateWorkspaceComposer();
 }
@@ -3554,12 +3595,12 @@ function cancelActiveBroadcast() {
   showToast(getLocalizedText('workspaceSendCancelled', 'Send cancelled'));
 }
 
-export async function broadcastMessage(text, autoSubmit = true, targetPanel = null, { retryBatch = null, retryUnknown = false, variantPrompts = null, skipDirectModifiers = false } = {}) {
+export async function broadcastMessage(text, autoSubmit = true, targetPanel = null, { retryBatch = null, retryUnknown = false, variantPrompts = null, skipDirectModifiers = false, overrideAttachments = null } = {}) {
   if (workspaceBatchPending || broadcastGate.isActive()) return;
   if (retryBatch && (retryBatch !== lastWorkspaceSend || !retryBatch.attachments)) return;
-  if (!retryBatch && pendingAttachments > 0) return;
+  if (!retryBatch && !overrideAttachments && pendingAttachments > 0) return;
 
-  const attachments = retryBatch?.attachments ?? [...uploadedAttachments];
+  const attachments = retryBatch?.attachments ?? (Array.isArray(overrideAttachments) ? [...overrideAttachments] : [...uploadedAttachments]);
   const hasVariants = Array.isArray(variantPrompts) && variantPrompts.some(p => typeof p === 'string' && p.trim());
   const normalizedVariants = hasVariants
     ? variantPrompts.map(p => String(p || '').trim()).filter(Boolean)
@@ -3582,9 +3623,9 @@ export async function broadcastMessage(text, autoSubmit = true, targetPanel = nu
     : getWorkspaceDraftKey(effectiveText, attachments);
   const status = document.getElementById('send-status');
   const terminal = ['unknown', 'submitted', 'forwarded', 'manual', 'partial'];
-  // Restoring an incomplete draft reuses its results. A completed send can
-  // still be sent again deliberately as a new request.
-  const reusable = lastWorkspaceSend?.attachments && lastWorkspaceSend.key === draftKey;
+  // Deliberate user submissions (`autoSubmit && !retryBatch`) ALWAYS start a fresh batch so users
+  // can freely regenerate the same prompt ("复用上次 -> 发送" or "重新生成") as many times as they want!
+  const reusable = !autoSubmit && Boolean(lastWorkspaceSend?.attachments && lastWorkspaceSend.key === draftKey);
   const batch = !autoSubmit ? null : retryBatch ||
     (reusable ? lastWorkspaceSend : {
       key: draftKey,
@@ -3637,7 +3678,7 @@ export async function broadcastMessage(text, autoSubmit = true, targetPanel = nu
     status.className = 'send-status';
     status.textContent = getLocalizedText('workspaceWorking', 'Working…');
     status.title = status.textContent;
-    if (batch && !retryBatch) clearWorkspaceComposerFields();
+    if (batch && !retryBatch && !overrideAttachments) clearWorkspaceComposerFields();
     const requestId = createFillActionRequestId();
     // Do NOT yank focus back to #unified-input while iframes are actively staging attachments
     // and injecting text; stealing focus mid-delivery breaks execCommand/composer sync in Chromium.
@@ -6994,6 +7035,37 @@ function collectGeneratedImagesFromPanel(panel, limit = 6) {
       requestId,
       limit
     });
+  });
+}
+
+async function handleRegenerateGeneratedImage(panel, payload) {
+  if (!panel || !panels.includes(panel)) return;
+  if (broadcastGate.isActive() || workspaceBatchPending) {
+    showToast('当前正在发送中，请稍候再试');
+    return;
+  }
+  const turnPrompt = typeof payload?.promptText === 'string' ? payload.promptText.trim() : '';
+  const fallbackText = typeof lastSentDraft?.text === 'string' ? lastSentDraft.text.trim() : '';
+  const promptToSend = turnPrompt || fallbackText;
+  // Re-attach lastSentDraft attachments if the prompt came from or matches the last sent generation
+  const useLastAttachments = Array.isArray(lastSentDraft?.attachments) && lastSentDraft.attachments.length > 0 &&
+    (!turnPrompt || !fallbackText || turnPrompt.includes(fallbackText) || fallbackText.includes(turnPrompt));
+  const attachmentsToSend = useLastAttachments ? lastSentDraft.attachments : [];
+
+  if (!promptToSend && attachmentsToSend.length === 0) {
+    selectWorkspaceTarget(panel.id);
+    if (workspaceStageMode === 'review') {
+      setWorkspaceStage('balanced');
+    }
+    focusUnifiedInput({ force: true });
+    showToast(`已选中 ${getPanelLabel(panel)}，请输入需求重新生成`);
+    return;
+  }
+
+  showToast(`正在让 ${getPanelLabel(panel)} 重新生成…`);
+  await broadcastMessage(promptToSend, true, panel, {
+    skipDirectModifiers: Boolean(turnPrompt && (!fallbackText || turnPrompt !== fallbackText)),
+    overrideAttachments: attachmentsToSend
   });
 }
 

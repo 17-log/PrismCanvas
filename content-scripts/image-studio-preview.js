@@ -7,6 +7,7 @@
   const ZOOM_MARKER = 'data-prismcanvas-image-studio-zoom';
   const ACTION_MARKER = 'data-prismcanvas-image-studio-open';
   const EXPAND_MARKER = 'data-prismcanvas-image-studio-expand';
+  const REGEN_MARKER = 'data-prismcanvas-image-studio-regenerate';
   const CONTINUE_MARKER = 'data-prismcanvas-image-studio-continue';
   const USE_REF_MARKER = 'data-prismcanvas-image-studio-use-ref';
   const INTERACTIVE = 'button, a[href], [role="button"], [role="link"]';
@@ -252,11 +253,35 @@
     image.click();
   }
 
-  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom) {
+  function findPrecedingUserPrompt(image) {
+    if (!image || !image.isConnected) return '';
+    const turnSelector = 'user-query, [data-message-author-role="user"], [data-turn="user"], [class~="group/user-message"], [data-user-message-bubble="true"], article';
+    const allNodes = Array.from(document.querySelectorAll(turnSelector));
+    let latestPrompt = '';
+    for (const node of allNodes) {
+      if (node.contains(image)) continue;
+      // node comes before image in document order
+      if ((node.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING) === 0) continue;
+      const isUser = node.matches('user-query, [data-message-author-role="user"], [data-turn="user"], [class~="group/user-message"], [data-user-message-bubble="true"]') ||
+        Boolean(node.querySelector('[data-message-author-role="user"], [data-user-message-bubble="true"], user-query'));
+      if (!isUser) continue;
+      const bubble = node.querySelector('[data-user-message-bubble="true"], .query-text, .query-text-line, .whitespace-pre-wrap') || node;
+      const clone = bubble.cloneNode(true);
+      clone.querySelectorAll('button, [role="button"], .sr-only, .cdk-visually-hidden, [aria-hidden="true"], svg').forEach((el) => el.remove());
+      const txt = (clone.innerText || clone.textContent || '')
+        .replace(/^(?:你说|你說|you said)\s*[:：]?\s*/i, '')
+        .trim();
+      if (txt) latestPrompt = txt;
+    }
+    return latestPrompt;
+  }
+
+  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate) {
     const actions = new Map();
     let zoomLabel = '放大看图';
     let openLabel = 'Open original chat';
     let expandLabel = provider === 'chatgpt' ? '大屏改图' : '大屏查看';
+    let regenLabel = '重新生成';
     let continueLabel = 'Continue here';
     let useRefLabel = 'Use as ref';
     let useRefDoneLabel = 'Added ✓';
@@ -310,6 +335,25 @@
           // ignore
         }
       }, 90);
+    }
+
+    function regenerateInWorkbench(event, image, button) {
+      if (!event.isTrusted || event.defaultPrevented || event.button !== 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (typeof onRegenerate !== 'function' || button.disabled) return;
+      button.disabled = true;
+      const promptText = findPrecedingUserPrompt(image);
+      onRegenerate({
+        promptText,
+        url: window.location.href
+      });
+      window.setTimeout(() => {
+        button.disabled = false;
+      }, 900);
     }
 
     function continueInWorkbench(event) {
@@ -420,6 +464,11 @@
           expandBtn.setAttribute(EXPAND_MARKER, '');
           expandBtn.addEventListener('click', (event) => expandPanelInWorkbench(event, image, entry?.anchor || anchor));
 
+          const regenBtn = document.createElement('button');
+          regenBtn.type = 'button';
+          regenBtn.setAttribute(REGEN_MARKER, '');
+          regenBtn.addEventListener('click', (event) => regenerateInWorkbench(event, image, regenBtn));
+
           const continueBtn = document.createElement('button');
           continueBtn.type = 'button';
           continueBtn.setAttribute(CONTINUE_MARKER, '');
@@ -437,8 +486,8 @@
           openBtn.setAttribute(ACTION_MARKER, '');
           openBtn.addEventListener('click', openConversation);
 
-          bar.append(zoomBtn, expandBtn, continueBtn, useRefBtn, openBtn);
-          entry = { bar, zoomBtn, expandBtn, continueBtn, useRefBtn, openBtn, anchor: null };
+          bar.append(zoomBtn, expandBtn, regenBtn, continueBtn, useRefBtn, openBtn);
+          entry = { bar, zoomBtn, expandBtn, regenBtn, continueBtn, useRefBtn, openBtn, anchor: null };
           actions.set(image, entry);
         }
         if (entry.anchor !== anchor || entry.bar.parentElement !== anchor.parentElement) {
@@ -454,6 +503,10 @@
         entry.expandBtn.hidden = provider !== 'chatgpt' || typeof onExpand !== 'function';
         if (entry.expandBtn.textContent !== expandLabel) {
           entry.expandBtn.textContent = expandLabel;
+        }
+        entry.regenBtn.hidden = typeof onRegenerate !== 'function';
+        if (entry.regenBtn.textContent !== regenLabel) {
+          entry.regenBtn.textContent = regenLabel;
         }
         entry.continueBtn.hidden = typeof onContinue !== 'function';
         if (entry.continueBtn.textContent !== continueLabel) {
@@ -524,6 +577,9 @@
         if (typeof labels.expandLabel === 'string' && labels.expandLabel.trim()) {
           expandLabel = labels.expandLabel.trim().slice(0, 120);
         }
+        if (typeof labels.regenLabel === 'string' && labels.regenLabel.trim()) {
+          regenLabel = labels.regenLabel.trim().slice(0, 120);
+        }
         if (typeof labels.continueLabel === 'string' && labels.continueLabel.trim()) {
           continueLabel = labels.continueLabel.trim().slice(0, 120);
         }
@@ -559,12 +615,12 @@
   // This interface is used exclusively after the main content script has checked the
   // panel message origin and confirmed this is the top-level extension's own frame.
   window.PrismCanvasStudioPreview = Object.freeze({
-    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom) {
+    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate) {
       if (!Object.hasOwn(PROVIDER_IMAGES, provider)) {
         return;
       }
       activeProvider = provider;
-      controller ??= createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom);
+      controller ??= createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate);
       controller(labels);
     },
     collect(providerOverride = null, limit = 6) {

@@ -1714,6 +1714,9 @@
   "workspaceExpandComposer": {
     "message": "展开输入"
   },
+  "workspaceRegenerateImage": {
+    "message": "重新生成"
+  },
   "appBrandSubtitle": {
     "message": "棱镜画坊 · AI STUDIO"
   }

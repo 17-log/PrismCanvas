@@ -19,6 +19,7 @@
   const PRISMCANVAS_IMAGE_STUDIO_OPEN = 'PRISMCANVAS_IMAGE_STUDIO_OPEN';
   const PRISMCANVAS_IMAGE_STUDIO_ZOOM = 'PRISMCANVAS_IMAGE_STUDIO_ZOOM';
   const PRISMCANVAS_IMAGE_STUDIO_EXPAND = 'PRISMCANVAS_IMAGE_STUDIO_EXPAND';
+  const PRISMCANVAS_IMAGE_STUDIO_REGENERATE = 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE';
   const PRISMCANVAS_IMAGE_STUDIO_CONTINUE = 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE';
   const PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF = 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT';
@@ -530,10 +531,10 @@
       'button[aria-label="新聊天"]',
       'a[aria-label="新建对话"]',
       'button[aria-label="新建对话"]',
-      'a[href="/codex"]',
       'a[href="/"]',
       'nav a[href="/"]',
-      'aside a[href="/"]'
+      'aside a[href="/"]',
+      'a[href="/codex"]'
     ],
     claude: [
       'button[aria-label="Start new chat"]',
@@ -5636,27 +5637,40 @@
     return element;
   }
 
+  const CHATGPT_TRANSCRIPT_TURN_BOUNDARY =
+    '[data-message-author-role], [data-turn], [data-user-message-bubble], [class~="group/user-message"], [data-response-body], [data-testid^="conversation-turn-"], [data-testid="generated-image-gallery"], [data-testid="generated-image-preview"], article';
+
   function getChatgptAttachmentCards(root) {
     if (!root) return [];
     const cards = new Set();
+    const isInTranscriptTurn = element => Boolean(element?.closest?.(CHATGPT_TRANSCRIPT_TURN_BOUNDARY));
     const hasFile = element => getChatgptCardFileNames(element).length || hasChatgptVisualThumbnail(element);
     for (const candidate of root.querySelectorAll(CHATGPT_ATTACHMENT_CARD_SELECTOR)) {
-      if (candidate.matches(`button, input, img, ${CHATGPT_ATTACHMENT_RAIL_SELECTOR}`) || isChatgptEditorNode(candidate) ||
+      if (isInTranscriptTurn(candidate) ||
+          candidate.matches(`button, input, img, ${CHATGPT_ATTACHMENT_RAIL_SELECTOR}`) || isChatgptEditorNode(candidate) ||
           candidate.querySelector('input[type="file"], textarea, [contenteditable="true"]')) continue;
       if (hasFile(candidate)) cards.add(candidate);
     }
     for (const button of root.querySelectorAll(CHATGPT_REMOVE_BUTTON_SELECTOR)) {
-      if (!isChatgptRemoveButton(button) || isChatgptEditorNode(button)) continue;
+      if (isInTranscriptTurn(button) || !isChatgptRemoveButton(button) || isChatgptEditorNode(button)) continue;
       const candidate = getChatgptAttachmentUnit(button, root);
-      if (candidate !== button && hasFile(candidate)) cards.add(candidate);
+      if (candidate !== button && !isInTranscriptTurn(candidate) && hasFile(candidate)) cards.add(candidate);
     }
 
     // A rail can match the same selector as its cards. Keep the individual
     // tiles, then include any standalone uploaded thumbnail (<img> or CSS background-image) they don't cover.
     const units = [...cards].filter(card => ![...cards].some(child => child !== card && card.contains(child)));
     for (const image of root.querySelectorAll('img[src]')) {
-      if (isChatgptEditorNode(image) || !isWorkspaceRendered(image) || units.some(unit => unit.contains(image))) continue;
+      if (isInTranscriptTurn(image) || isChatgptEditorNode(image) || !isWorkspaceRendered(image) ||
+          units.some(unit => unit.contains(image))) continue;
       const src = image.getAttribute('src') || '';
+      const isBlobOrEstuary = /^(?:blob:)/i.test(src) || /\/backend-api\/(?:estuary|files)\//i.test(src);
+      // Skip tiny <=28x28 icons/avatars inside model/tool buttons (e.g. Custom GPT or user badges) unless named or blob
+      if (!isBlobOrEstuary && !isAttachmentFileNameShapedText(image.alt)) {
+        if (image.closest('button, [role="menuitem"], [aria-haspopup]')) continue;
+        const rect = image.getBoundingClientRect?.();
+        if (rect && rect.width > 0 && rect.width <= 28 && rect.height <= 28) continue;
+      }
       if (/^(?:blob:|data:image\/)/i.test(src) ||
           /oaiusercontent\.com|\/backend-api\/(?:estuary|files)\//i.test(src) ||
           isAttachmentFileNameShapedText(image.alt)) {
@@ -5664,7 +5678,7 @@
       }
     }
     for (const bgTile of root.querySelectorAll('[style*="background-image"]')) {
-      if (isChatgptEditorNode(bgTile) || !isWorkspaceRendered(bgTile) ||
+      if (isInTranscriptTurn(bgTile) || isChatgptEditorNode(bgTile) || !isWorkspaceRendered(bgTile) ||
           units.some(unit => unit.contains(bgTile) || bgTile.contains(unit))) continue;
       const styleStr = bgTile.getAttribute('style') || '';
       if (/url\(\s*['"]?(?:blob:|data:image\/|https?:\/\/[^'")\s]*(?:oaiusercontent\.com|\/backend-api\/(?:estuary|files)\/))/i.test(styleStr)) {
@@ -8691,9 +8705,11 @@
       const last = current.at(-1);
       const hasNewTurn = gemini
         ? isNewGeminiWorkspaceTurn(current, previousGeminiTurn, previousIds, previousNodes)
-        : last && (last.id && previousIds.size > 0
-          ? !previousIds.has(last.id)
-          : current.length > before.length && !previousNodes.has(last.node));
+        : Boolean(
+          last &&
+          !previousNodes.has(last.node) &&
+          (!last.id || previousIds.size === 0 || !previousIds.has(last.id))
+        );
       const editor = findProviderInput(provider);
       const draft = readWorkspaceDraft(provider, editor);
       const livePath = getWorkspaceConversationPath(provider);
@@ -8704,14 +8720,20 @@
 
       if (hasNewTurn && matchesWorkspaceTurn(provider, last, expected) && (expected || consumed)) return 'confirmed';
 
-      // ChatGPT / Codex SPA transition or streaming confirmation when composer draft is consumed:
+      // ChatGPT / Codex SPA transition, multi-turn (/c/<id>) consumption, or streaming confirmation:
       if (!gemini && consumed && !sawTurnWithoutPrompt) {
         const hasStopOrBusy = Boolean(document.querySelector(CHATGPT_STOP_BUTTON_SELECTOR));
         if (hasStopOrBusy) {
           return 'confirmed';
         }
-        if (navigatedToFreshTaskOrChat && Date.now() - waitStartedAt >= 550 &&
-            ![...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error))) {
+        const elapsedMs = Date.now() - waitStartedAt;
+        const noSendError = ![...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error));
+        if (navigatedToFreshTaskOrChat && elapsedMs >= 550 && noSendError) {
+          return 'confirmed';
+        }
+        // Multi-turn follow-up / regeneration inside an existing conversation (/c/<id>):
+        // Draft was verified non-empty before submit and is now cleanly consumed with zero errors!
+        if (startPath && elapsedMs >= 900 && noSendError && !readWorkspaceDraft(provider, findProviderInput(provider))) {
           return 'confirmed';
         }
       }
@@ -8798,7 +8820,19 @@
       };
       const readyBy = Math.min(deadline, Date.now() + 6000);
       let editor = findEditor();
+      // If ChatGPT is sitting on a finished one-shot Codex task page (/codex/tasks/...) where the initial
+      // composer unmounted after Turn 1, click Codex's in-page "新聊天 / New task" control to mount a fresh composer!
+      let triedCodexTaskEscape = false;
       while (!editor && !workspaceLoginRequired(provider) && Date.now() < readyBy) {
+        if (provider === 'chatgpt' && !triedCodexTaskEscape && /^\/codex\/.+/i.test(location.pathname)) {
+          triedCodexTaskEscape = true;
+          const codexNewLink = document.querySelector(
+            'a[href="/codex"], a[aria-label="新聊天"], button[aria-label="新聊天"], a[aria-label="New chat"], button[aria-label="New chat"], [data-testid="create-new-chat-button"]'
+          );
+          if (codexNewLink) {
+            codexNewLink.click();
+          }
+        }
         await sleep(150);
         editor = findEditor();
       }
@@ -9054,6 +9088,7 @@
           zoomLabel: event.data.zoomLabel,
           openLabel: event.data.label,
           expandLabel: event.data.expandLabel,
+          regenLabel: event.data.regenLabel,
           continueLabel: event.data.continueLabel,
           useRefLabel: event.data.useRefLabel,
           useRefDoneLabel: event.data.useRefDoneLabel
@@ -9088,6 +9123,13 @@
         }, (payload) => {
           postToMultiPanelHost({
             type: PRISMCANVAS_IMAGE_STUDIO_ZOOM,
+            context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+            provider,
+            payload
+          });
+        }, (payload) => {
+          postToMultiPanelHost({
+            type: PRISMCANVAS_IMAGE_STUDIO_REGENERATE,
             context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
             provider,
             payload
@@ -9162,6 +9204,9 @@
 
     if (event.data.type === WORKSPACE_DELIVER && event.data.context === 'multi-panel') {
       const provider = detectProvider();
+      if (provider === 'chatgpt') {
+        cancelChatgptNewChatComposerClear();
+      }
       const { requestId, action } = event.data;
       if ((provider === 'chatgpt' || provider === 'gemini') && requestId &&
           (action === 'fill' || action === 'submit') && canPostToMultiPanelHost()) {
