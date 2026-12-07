@@ -1,0 +1,1219 @@
+{
+  "extensionName": {
+    "message": "PrismCanvas"
+  },
+  "extensionDescription": {
+    "message": "Envía prompts e imágenes de referencia a ChatGPT y Gemini y compara los resultados lado a lado."
+  },
+  "commandOpenSidebar": {
+    "message": "Abrir PrismCanvas"
+  },
+  "commandOpenPromptLibrary": {
+    "message": "Abrir la biblioteca de prompts"
+  },
+  "actionDefaultTitle": {
+    "message": "Abrir PrismCanvas"
+  },
+  "settingsTitle": {
+    "message": "PrismCanvas · Configuración"
+  },
+  "settingsSubtitle": {
+    "message": "Personaliza tu experiencia de barra lateral multi-IA"
+  },
+  "sectionAppearance": {
+    "message": "Apariencia"
+  },
+  "labelTheme": {
+    "message": "Tema"
+  },
+  "descTheme": {
+    "message": "Elige tu esquema de colores preferido"
+  },
+  "themeAuto": {
+    "message": "Automático (Sistema)"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeDark": {
+    "message": "Oscuro"
+  },
+  "labelLanguage": {
+    "message": "Idioma"
+  },
+  "descLanguage": {
+    "message": "Elige tu idioma de interfaz preferido"
+  },
+  "langEnglish": {
+    "message": "English"
+  },
+  "langSimplifiedChinese": {
+    "message": "简体中文 (Chino simplificado)"
+  },
+  "langTraditionalChinese": {
+    "message": "繁體中文 (Chino tradicional)"
+  },
+  "langKorean": {
+    "message": "한국어 (Coreano)"
+  },
+  "langJapanese": {
+    "message": "日本語 (Japonés)"
+  },
+  "langSpanish": {
+    "message": "Español (Spanish)"
+  },
+  "langFrench": {
+    "message": "Français (French)"
+  },
+  "langGerman": {
+    "message": "Deutsch (German)"
+  },
+  "langItalian": {
+    "message": "Italiano (Italian)"
+  },
+  "langRussian": {
+    "message": "Русский (Russian)"
+  },
+  "msgLanguageUpdated": {
+    "message": "Idioma actualizado correctamente"
+  },
+  "sectionProviders": {
+    "message": "Proveedores de IA"
+  },
+  "labelEnabledProviders": {
+    "message": "Proveedores Habilitados"
+  },
+  "descEnabledProviders": {
+    "message": "Activa o reordena los proveedores integrados, o añade casi cualquier web de IA (p. ej., Perplexity, Poe) o API compatible con OpenAI abajo."
+  },
+  "sectionKeyboardShortcuts": {
+    "message": "Atajos de Teclado"
+  },
+  "sectionKeyboard": {
+    "message": "Teclado"
+  },
+  "labelEnableShortcut": {
+    "message": "Habilitar Atajos de Teclado"
+  },
+  "descEnableShortcut": {
+    "message": "Activa o desactiva el atajo de teclado para abrir PrismCanvas."
+  },
+  "labelDefaultShortcuts": {
+    "message": "Atajos Predeterminados"
+  },
+  "descDefaultShortcuts": {
+    "message": "Command+Shift+E (Ctrl+Shift+E en Windows/Linux) abre PrismCanvas.<br>Command+Shift+L (Ctrl+Shift+L en Windows/Linux) abre la Biblioteca de Prompts.<br>Puedes personalizarlos en la configuración de atajos de tu navegador.<br>Después de instalar, es posible que tengas que confirmar o asignar los atajos en chrome://extensions/shortcuts."
+  },
+  "btnOpenShortcuts": {
+    "message": "Abrir Atajos"
+  },
+  "labelEdgeConfirm": {
+    "message": "Confirmar en Microsoft Edge"
+  },
+  "descEdgeConfirm": {
+    "message": "Edge requiere que confirmes el atajo una vez. Haz clic en configurar para ir directamente a la página de atajos de Edge."
+  },
+  "btnConfigureEdge": {
+    "message": "Configurar en Edge"
+  },
+  "sectionContentSending": {
+    "message": "Envío de Contenido"
+  },
+  "labelSourceUrlPlacement": {
+    "message": "Ubicación de URL de Origen"
+  },
+  "descSourceUrlPlacement": {
+    "message": "Elige dónde colocar la URL de origen al enviar texto seleccionado o contenido de página a proveedores de IA"
+  },
+  "urlPlacementEnd": {
+    "message": "Al final (después del contenido)"
+  },
+  "urlPlacementBeginning": {
+    "message": "Al principio (antes del contenido)"
+  },
+  "urlPlacementNone": {
+    "message": "No incluir URL"
+  },
+  "sectionEnterBehavior": {
+    "message": "Comportamiento de la Tecla Enter"
+  },
+  "descEnterBehavior1": {
+    "message": "Personaliza cómo funcionan la tecla Enter y las teclas modificadoras al escribir en los campos de entrada de proveedores de IA."
+  },
+  "descEnterBehavior2": {
+    "message": "<strong>Se aplica a:</strong> ChatGPT, Claude, Gemini, Grok, DeepSeek, Kimi, Doubao, Qwen (China), Qwen (Global), Zhipu (China), Z.ai (Global), Yuanbao, Google AI Studio y Google (Modo IA)."
+  },
+  "labelEnableEnterCustomization": {
+    "message": "Habilitar Personalización de Tecla Enter"
+  },
+  "descEnableEnterCustomization": {
+    "message": "Cuando está habilitado, modifica el comportamiento de la tecla Enter en todos los proveedores de IA compatibles"
+  },
+  "labelPreset": {
+    "message": "Preajuste"
+  },
+  "descPreset": {
+    "message": "Elige un patrón de combinación de teclas común"
+  },
+  "presetDefault": {
+    "message": "Predeterminado (Enter=Enviar, Shift+Enter=Nueva línea)"
+  },
+  "presetSwapped": {
+    "message": "Intercambiado (Enter=Nueva línea, Shift+Enter=Enviar)"
+  },
+  "presetSlack": {
+    "message": "Estilo Slack (Enter=Enviar, Ctrl+Enter=Nueva línea)"
+  },
+  "presetDiscord": {
+    "message": "Estilo Discord (Enter=Nueva línea, Ctrl+Enter=Enviar)"
+  },
+  "presetCustom": {
+    "message": "Personalizado"
+  },
+  "labelInsertNewline": {
+    "message": "Insertar Nueva Línea"
+  },
+  "labelSendMessage": {
+    "message": "Enviar Mensaje"
+  },
+  "sectionPromptLibrary": {
+    "message": "Biblioteca de Prompts"
+  },
+  "descPromptLibrary": {
+    "message": "Importa meta-prompts seleccionados para flujos de trabajo de IA, investigación, codificación y análisis"
+  },
+  "labelDefaultLibrary": {
+    "message": "Biblioteca de Prompts Predeterminada"
+  },
+  "descDefaultLibrary": {
+    "message": "Meta-prompts para refinamiento de prompts, planificación, codificación, pruebas, investigación, escritura y más. Incluye soporte de variables para plantillas dinámicas."
+  },
+  "btnImportDefault": {
+    "message": "Importar Prompts Predeterminados"
+  },
+  "btnImportCustom": {
+    "message": "Importar Prompts Personalizados"
+  },
+  "descCustomPromptGuide": {
+    "message": "¿Necesitas ayuda para dar formato a prompts personalizados? Abre la guía o descarga una plantilla JSON."
+  },
+  "btnOpenPromptGuide": {
+    "message": "Abrir guía"
+  },
+  "btnDownloadPromptTemplate": {
+    "message": "Descargar plantilla"
+  },
+  "msgPromptGuideTip": {
+    "message": "Consejo: En Configuración > Prompt Library, abre la guía o descarga la plantilla JSON."
+  },
+  "noteCustomImport": {
+    "message": "Antes de importar prompts personalizados, por favor lee: <code style=\"background: #f5f5f5; padding: 2px 6px; border-radius: 3px;\">data/prompt-libraries/Generate_a_Basic_Prompt_Library.md</code>"
+  },
+  "sectionDataManagement": {
+    "message": "Gestión de Datos"
+  },
+  "statPrompts": {
+    "message": "Prompts"
+  },
+  "statStorage": {
+    "message": "Almacenamiento Usado"
+  },
+  "labelExport": {
+    "message": "Exportar Datos"
+  },
+  "descExport": {
+    "message": "Descargar todos los prompts y configuraciones como JSON"
+  },
+  "btnExport": {
+    "message": "Exportar"
+  },
+  "labelImport": {
+    "message": "Importar Datos"
+  },
+  "descImport": {
+    "message": "Restaurar prompts y configuraciones desde archivo JSON"
+  },
+  "btnImport": {
+    "message": "Importar"
+  },
+  "sectionDangerZone": {
+    "message": "Zona Peligrosa"
+  },
+  "descDangerZone": {
+    "message": "Estas acciones no se pueden deshacer. Úsalas con precaución."
+  },
+  "labelClearPrompts": {
+    "message": "Borrar Prompts"
+  },
+  "descClearPrompts": {
+    "message": "Eliminar todos los prompts de tu biblioteca"
+  },
+  "labelResetSettings": {
+    "message": "Restablecer Configuración"
+  },
+  "descResetSettings": {
+    "message": "Restablecer toda la configuración a valores predeterminados"
+  },
+  "btnClear": {
+    "message": "Borrar"
+  },
+  "btnReset": {
+    "message": "Restablecer"
+  },
+  "sectionAbout": {
+    "message": "Acerca de"
+  },
+  "labelVersion": {
+    "message": "Versión $1"
+  },
+  "labelBuild": {
+    "message": "Compilación"
+  },
+  "btnCheckUpdates": {
+    "message": "Consultar la versión de PrismCanvas"
+  },
+  "linkDownloadLatest": {
+    "message": "Obtener la versión de PrismCanvas"
+  },
+  "descAbout1": {
+    "message": "Con PrismCanvas puedes enviar el mismo prompt y las mismas imágenes de referencia a ChatGPT y Gemini, comparar los resultados lado a lado y seguir en el chat que elijas."
+  },
+  "descAbout2": {
+    "message": "Estudio de creación visual con IA de código abierto bajo licencia MIT."
+  },
+  "msgThemeUpdated": {
+    "message": "Tema actualizado"
+  },
+  "msgProviderUpdated": {
+    "message": "Proveedor predeterminado actualizado"
+  },
+  "msgProviderSettingsUpdated": {
+    "message": "Configuración de proveedores actualizada"
+  },
+  "msgProviderPermissionRequired": {
+    "message": "Se requiere acceso al sitio para habilitar $PROVIDER$.",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgProviderPermissionRequestFailed": {
+    "message": "No se pudo solicitar acceso al sitio para $PROVIDER$.",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgShortcutEnabled": {
+    "message": "Atajo de teclado habilitado"
+  },
+  "msgShortcutDisabled": {
+    "message": "Atajo de teclado deshabilitado"
+  },
+  "msgEnterCustomizationEnabled": {
+    "message": "Personalización de tecla Enter habilitada"
+  },
+  "msgEnterCustomizationDisabled": {
+    "message": "Personalización de tecla Enter deshabilitada"
+  },
+  "msgSourceUrlPlacementUpdated": {
+    "message": "Ubicación de URL de origen actualizada"
+  },
+  "msgPresetChanged": {
+    "message": "Preajuste cambiado a: $PRESET$",
+    "placeholders": {
+      "preset": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgCustomKeyMappingSaved": {
+    "message": "Mapeo de teclas personalizado guardado"
+  },
+  "msgDataExported": {
+    "message": "Datos exportados correctamente"
+  },
+  "msgDataImported": {
+    "message": "Datos importados correctamente"
+  },
+  "msgDataImportedDetails": {
+    "message": "Datos importados correctamente — $DETAILS$.",
+    "placeholders": {
+      "details": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsImported": {
+    "message": "Se importaron correctamente $COUNT$ prompts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsImportedWithSkipped": {
+    "message": "Se importaron correctamente $IMPORTED$ prompts ($SKIPPED$ ya existían)",
+    "placeholders": {
+      "imported": {
+        "content": "$1"
+      },
+      "skipped": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgPromptsAlreadyExist": {
+    "message": "Todos los prompts ya existen en tu biblioteca"
+  },
+  "msgAlreadyImported": {
+    "message": "Ya importado"
+  },
+  "msgCustomPromptsImported": {
+    "message": "Se importaron correctamente $IMPORTED$ prompts personalizados",
+    "placeholders": {
+      "imported": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsCleared": {
+    "message": "Todos los prompts han sido eliminados"
+  },
+  "msgSettingsReset": {
+    "message": "Toda la configuración ha sido restablecida a valores predeterminados"
+  },
+  "msgUpdateAvailable": {
+    "message": "Hay una versión más reciente de PrismCanvas."
+  },
+  "msgUpToDate": {
+    "message": "No se ha encontrado una versión más reciente de PrismCanvas."
+  },
+  "msgCheckingUpdates": {
+    "message": "Comprobando..."
+  },
+  "msgUpdateCheckFailed": {
+    "message": "Error al buscar actualizaciones"
+  },
+  "msgVersionUnknown": {
+    "message": "Versión desconocida"
+  },
+  "msgCommitHashUnavailable": {
+    "message": "Hash de commit no disponible"
+  },
+  "msgBuildInfo": {
+    "message": "Compilación: $HASH$ ($DATE$)",
+    "placeholders": {
+      "hash": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgUpdateStatusAvailable": {
+    "message": "<strong>Hay una versión más reciente de PrismCanvas.</strong><br>Versión de PrismCanvas: $LATEST$<br>Versión instalada: $CURRENT$",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgUpdateStatusCurrent": {
+    "message": "¡Tienes la última versión!"
+  },
+  "msgUpdateStatusError": {
+    "message": "Error al buscar actualizaciones"
+  },
+  "errAtLeastOneProvider": {
+    "message": "Al menos un proveedor debe estar habilitado"
+  },
+  "errExportFailed": {
+    "message": "Error al exportar datos"
+  },
+  "errImportFailed": {
+    "message": "Error al importar datos. Por favor verifica el formato del archivo."
+  },
+  "errClearPromptsFailed": {
+    "message": "Error al borrar los prompts"
+  },
+  "errResetSettingsFailed": {
+    "message": "Error al restablecer la configuración"
+  },
+  "errImportDefaultLibrary": {
+    "message": "Error al importar la biblioteca predeterminada"
+  },
+  "errImportCustomLibrary": {
+    "message": "Error al importar prompts personalizados"
+  },
+  "errInvalidFormat": {
+    "message": "Formato inválido: El archivo debe contener un array JSON de prompts"
+  },
+  "errInvalidPromptStructure": {
+    "message": "Estructura de prompt inválida - consulta la alerta para más detalles"
+  },
+  "errInvalidJSON": {
+    "message": "Formato de archivo JSON inválido"
+  },
+  "errValidationErrors": {
+    "message": "$COUNT$ prompts tienen errores de validación",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmImportData": {
+    "message": "¿Importar datos de $DATE$?\n\nEsto agregará:\n- $PROMPTS$ prompts\n- $CONVERSATIONS$ conversaciones\n- Configuración\n\nLos datos existentes se conservarán a menos que se encuentren duplicados.",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      },
+      "prompts": {
+        "content": "$2"
+      },
+      "conversations": {
+        "content": "$3"
+      }
+    }
+  },
+  "confirmClearPrompts": {
+    "message": "¿Estás seguro de que quieres eliminar TODOS los prompts?\n\nEsto eliminará permanentemente todos los prompts de tu biblioteca.\n\n¡Esta acción NO se puede deshacer!"
+  },
+  "confirmResetSettings": {
+    "message": "¿Estás seguro de que quieres restablecer TODA la configuración a valores predeterminados?\n\nEsto restablecerá:\n- Configuración de tema\n- Proveedor predeterminado\n- Atajos de teclado\n- Todas las demás preferencias\n\nTus prompts NO se verán afectados.\n\n¡Esta acción NO se puede deshacer!"
+  },
+  "contextMenuSendTo": {
+    "message": "Enviar a PrismCanvas"
+  },
+  "sidebarPromptGenie": {
+    "message": "Genio de Prompts"
+  },
+  "sidebarEditingPrompt": {
+    "message": "Editando Prompt"
+  },
+  "placeholderSearch": {
+    "message": "Buscar..."
+  },
+  "placeholderSearchConversations": {
+    "message": "Buscar conversaciones..."
+  },
+  "placeholderSearchPrompts": {
+    "message": "Buscar prompts..."
+  },
+  "btnSave": {
+    "message": "Guardar"
+  },
+  "btnCancel": {
+    "message": "Cancelar"
+  },
+  "btnClose": {
+    "message": "Cerrar"
+  },
+  "btnDelete": {
+    "message": "Eliminar"
+  },
+  "btnEdit": {
+    "message": "Editar"
+  },
+  "btnCopy": {
+    "message": "Copiar"
+  },
+  "tooltipSaveNew": {
+    "message": "Guardar como nuevo prompt"
+  },
+  "tooltipCopyClipboard": {
+    "message": "Copiar al portapapeles"
+  },
+  "tooltipClear": {
+    "message": "Borrar"
+  },
+  "tooltipSelectProvider": {
+    "message": "Seleccionar proveedor"
+  },
+  "tooltipSendProvider": {
+    "message": "Enviar al proveedor seleccionado"
+  },
+  "tooltipFilterProvider": {
+    "message": "Filtrar por proveedor"
+  },
+  "tooltipShowSearchTips": {
+    "message": "Mostrar consejos de búsqueda"
+  },
+  "tooltipShowFavorites": {
+    "message": "Mostrar solo favoritos"
+  },
+  "tooltipFilterCategory": {
+    "message": "Filtrar por categoría"
+  },
+  "tooltipRecentlyUsed": {
+    "message": "Usados Recientemente"
+  },
+  "tooltipMostUsed": {
+    "message": "Más Usados"
+  },
+  "tooltipAlphabetical": {
+    "message": "A-Z"
+  },
+  "tooltipNewestFirst": {
+    "message": "Más Recientes Primero"
+  },
+  "tooltipToggleSection": {
+    "message": "Alternar sección"
+  },
+  "tooltipCopyContent": {
+    "message": "Copiar contenido"
+  },
+  "tooltipInsertBeginning": {
+    "message": "Insertar al principio"
+  },
+  "tooltipInsertEnd": {
+    "message": "Insertar al final"
+  },
+  "tooltipReplaceAll": {
+    "message": "Reemplazar todo"
+  },
+  "labelAllProviders": {
+    "message": "Todos los Proveedores"
+  },
+  "labelAllCategories": {
+    "message": "Todas las Categorías"
+  },
+  "labelRecentlyUsed": {
+    "message": "Usados Recientemente"
+  },
+  "labelTopFavorites": {
+    "message": "Favoritos Principales"
+  },
+  "loadingText": {
+    "message": "Cargando..."
+  },
+  "optionsPageTitle": {
+    "message": "PrismCanvas · Configuración"
+  },
+  "headerSettingsTitle": {
+    "message": "PrismCanvas · Configuración"
+  },
+  "headerSettingsSubtitle": {
+    "message": "Gestiona sitios de IA, la disposición de paneles y los atajos de teclado."
+  },
+  "labelEnableKeyboardShortcut": {
+    "message": "Habilitar Atajos de Teclado"
+  },
+  "descEnableKeyboardShortcut": {
+    "message": "Activa o desactiva el atajo de teclado para abrir PrismCanvas."
+  },
+  "labelEdgeShortcutHelper": {
+    "message": "Confirmar en Microsoft Edge"
+  },
+  "descEdgeShortcutHelper": {
+    "message": "Edge requiere que confirmes el atajo una vez. Haz clic en configurar para ir directamente a la página de atajos de Edge."
+  },
+  "labelEnableEnterCustom": {
+    "message": "Habilitar Personalización de Tecla Enter"
+  },
+  "descEnableEnterCustom": {
+    "message": "Cuando está habilitado, modifica el comportamiento de la tecla Enter en todos los proveedores de IA compatibles"
+  },
+  "keyShift": {
+    "message": "Shift"
+  },
+  "keyCtrl": {
+    "message": "Ctrl"
+  },
+  "keyAlt": {
+    "message": "Alt"
+  },
+  "keyMeta": {
+    "message": "⌘/Win"
+  },
+  "keyPlusEnter": {
+    "message": "+ Enter"
+  },
+  "labelDefaultPromptLibrary": {
+    "message": "Biblioteca de Prompts Predeterminada"
+  },
+  "descDefaultPromptLibrary": {
+    "message": "Meta-prompts para refinamiento de prompts, planificación, codificación, pruebas, investigación, escritura y más. Incluye soporte de variables para plantillas dinámicas."
+  },
+  "statStorageUsed": {
+    "message": "Almacenamiento Usado"
+  },
+  "labelExportData": {
+    "message": "Exportar Datos"
+  },
+  "descExportData": {
+    "message": "Descargar todos los prompts y configuraciones como JSON"
+  },
+  "labelImportData": {
+    "message": "Importar Datos"
+  },
+  "descImportData": {
+    "message": "Restaurar prompts y configuraciones desde archivo JSON"
+  },
+  "labelLoading": {
+    "message": "Cargando..."
+  },
+  "msgAllPromptsExist": {
+    "message": "Todos los prompts ya existen"
+  },
+  "msgChecking": {
+    "message": "Comprobando..."
+  },
+  "msgCheckUpdatesFailed": {
+    "message": "No se han podido consultar las versiones de PrismCanvas."
+  },
+  "msgClearHistoryFailed": {
+    "message": "Error al borrar el historial"
+  },
+  "msgClearPromptsFailed": {
+    "message": "Error al borrar los prompts"
+  },
+  "msgCustomImportFailed": {
+    "message": "Error al importar prompts personalizados"
+  },
+  "msgDataExportFailed": {
+    "message": "Error al exportar datos"
+  },
+  "msgDataImportFailed": {
+    "message": "Error al importar datos"
+  },
+  "msgDefaultImportFailed": {
+    "message": "Error al importar prompts predeterminados"
+  },
+  "msgDefaultProviderUpdated": {
+    "message": "Proveedor predeterminado actualizado"
+  },
+  "msgEnterCustomDisabled": {
+    "message": "Personalización de tecla Enter deshabilitada"
+  },
+  "msgEnterCustomEnabled": {
+    "message": "Personalización de tecla Enter habilitada"
+  },
+  "msgImported": {
+    "message": "Importado"
+  },
+  "msgImporting": {
+    "message": "Importando..."
+  },
+  "msgInvalidFormat": {
+    "message": "Formato inválido"
+  },
+  "msgInvalidJSON": {
+    "message": "JSON inválido"
+  },
+  "msgInvalidPromptFormat": {
+    "message": "Formato de prompt inválido"
+  },
+  "msgInvalidPromptStructure": {
+    "message": "Estructura de prompt inválida"
+  },
+  "msgJSONParseError": {
+    "message": "Error de análisis JSON"
+  },
+  "msgLatestVersion": {
+    "message": "No se ha encontrado una versión más reciente de PrismCanvas."
+  },
+  "msgOneProviderRequired": {
+    "message": "Se requiere al menos un proveedor"
+  },
+  "msgResetSettingsFailed": {
+    "message": "Error al restablecer la configuración"
+  },
+  "msgUnknownCount": {
+    "message": "Recuento desconocido"
+  },
+  "msgDefaultPromptsImported": {
+    "message": "Prompts predeterminados importados"
+  },
+  "msgConversationsImported": {
+    "message": "Conversaciones importadas"
+  },
+  "msgPromptsCount": {
+    "message": "$COUNT$ prompts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "errVersionInfoFailed": {
+    "message": "Error al cargar información de versión"
+  },
+  "errGitHubFetchFailed": {
+    "message": "Error al obtener el último commit de GitHub"
+  },
+  "dlgDuplicateTitle": {
+    "message": "Conversación ya guardada"
+  },
+  "dlgDuplicateDesc": {
+    "message": "Esta conversación se guardó anteriormente:"
+  },
+  "dlgDuplicateSaved": {
+    "message": "Guardado: $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "dlgDuplicateQuestion": {
+    "message": "¿Desea sobrescribirla con la versión actual?"
+  },
+  "btnOverwrite": {
+    "message": "Sobrescribir"
+  },
+  "errExtensionAPI": {
+    "message": "API de extensión no disponible. Intenta recargar la página."
+  },
+  "errExtensionReloaded": {
+    "message": "La extensión se recargó. Recarga esta página e intenta guardar nuevamente."
+  },
+  "errSaveFailed": {
+    "message": "Error al guardar: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "errExtractFailed": {
+    "message": "Error al extraer conversación: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "labelOpenMode": {
+    "message": "Modo de apertura"
+  },
+  "descOpenMode": {
+    "message": "Elige cómo se abre PrismCanvas al hacer clic en el icono o usar un atajo."
+  },
+  "optionTabMode": {
+    "message": "Pestaña (Nueva pestaña)"
+  },
+  "optionPopupMode": {
+    "message": "Ventana emergente"
+  },
+  "switchToTabMode": {
+    "message": "Modo pestaña"
+  },
+  "switchToTabModeTitle": {
+    "message": "Cambiar a modo pestaña"
+  },
+  "switchToPopupMode": {
+    "message": "Modo emergente"
+  },
+  "switchToPopupModeTitle": {
+    "message": "Cambiar a modo ventana emergente"
+  },
+  "openProviderTopLevelTitle": {
+    "message": "Abrir en una pestaña nueva"
+  },
+  "msgOpenModeUpdated": {
+    "message": "Modo de apertura actualizado"
+  },
+  "msgLayoutUpdated": {
+    "message": "Diseño actualizado"
+  },
+  "msgDataImportedWithCount": {
+    "message": "Importadas $COUNT$ indicaciones",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingPromptMessage": {
+    "message": "¿Te gusta PrismCanvas? Valóralo en Chrome Web Store"
+  },
+  "ratingPromptRate": {
+    "message": "Valorar"
+  },
+  "ratingPromptLater": {
+    "message": "Más tarde"
+  },
+  "ratingPromptNever": {
+    "message": "No volver a preguntar"
+  },
+  "shareButtonText": {
+    "message": "Compartir"
+  },
+  "shareButtonTitle": {
+    "message": "Comparte una captura de esta comparación. La imagen se queda en tu dispositivo."
+  },
+  "shareDialogTitle": {
+    "message": "Compartir comparación"
+  },
+  "shareDialogClose": {
+    "message": "Cerrar"
+  },
+  "sharePrivacyWarning": {
+    "message": "Revisa la imagen antes de compartirla: puede mostrar historial de chats en barras laterales, nombres de cuenta o avatares."
+  },
+  "shareCopyButton": {
+    "message": "Copiar al portapapeles"
+  },
+  "shareDownloadButton": {
+    "message": "Descargar PNG"
+  },
+  "shareCopied": {
+    "message": "Imagen copiada al portapapeles"
+  },
+  "shareCopyFailed": {
+    "message": "No se pudo copiar la imagen. Usa Descargar PNG."
+  },
+  "shareCaptureCancelled": {
+    "message": "Captura cancelada"
+  },
+  "shareCaptureWrongSurface": {
+    "message": "Para hacer la captura, comparte esta pestaña de PrismCanvas"
+  },
+  "shareCaptureTabHidden": {
+    "message": "Captura detenida: mantén esta pestaña de PrismCanvas al frente hasta que termine"
+  },
+  "shareCaptureFailed": {
+    "message": "No se pudo capturar la comparación"
+  },
+  "shareCaptureLayoutChanged": {
+    "message": "El tamaño de la ventana o de los paneles no dejaba de cambiar, así que no se pudo capturar la comparación. Inténtalo de nuevo."
+  },
+  "shareModeLabel": {
+    "message": "Área de la captura"
+  },
+  "shareModeCurrent": {
+    "message": "Vista actual"
+  },
+  "shareModeFull": {
+    "message": "Respuestas completas"
+  },
+  "shareTitleLabel": {
+    "message": "Título"
+  },
+  "shareTitlePlaceholder": {
+    "message": "Añade un titular (opcional)"
+  },
+  "shareSnapshotTagline": {
+    "message": "Compara IA en paralelo"
+  },
+  "shareSnapshotPromptLabel": {
+    "message": "Prompt"
+  },
+  "shareSnapshotCaption": {
+    "message": "Extensión gratuita para Chrome"
+  },
+  "shareSnapshotSubline": {
+    "message": "Mismo prompt · $1 · en paralelo"
+  },
+  "shareTruncatedNote": {
+    "message": "Demasiado largo para una imagen, solo se muestra el principio: $1"
+  },
+  "shareInterruptedNote": {
+    "message": "No se pudo capturar hasta el final, solo se muestra el principio: $1"
+  },
+  "shareCurrentViewOnly": {
+    "message": "Solo vista actual: $1"
+  },
+  "panelResizeHandle": {
+    "message": "Arrastra para cambiar el ancho de los paneles. Doble clic para restablecer."
+  },
+  "shareOutOfViewNote": {
+    "message": "No se ven enteros, omitidos: $1 — desplázate a los lados y vuelve a compartir para incluirlos"
+  },
+  "shareShortcutHint": {
+    "message": "Consejo: pulsa $1 en esta página para omitir la confirmación de Chrome"
+  },
+  "shareToolbarHint": {
+    "message": "Consejo: haz clic en el icono de PrismCanvas de la barra de herramientas en esta página para omitir la confirmación de Chrome"
+  },
+  "shareProgressPreparing": {
+    "message": "Preparando la captura…"
+  },
+  "shareProgressStep": {
+    "message": "Capturando pantalla $1 de $2…"
+  },
+  "shareStreamStatus": {
+    "message": "Compartiendo esta pestaña para las capturas"
+  },
+  "shareStreamStop": {
+    "message": "Detener"
+  },
+  "shareProgressHoldPointer": {
+    "message": "No muevas el ratón un momento…"
+  },
+  "shareProgressCancel": {
+    "message": "Cancelar"
+  },
+  "labelShareWatermark": {
+    "message": "Mostrar marca de agua en las imágenes compartidas"
+  },
+  "descShareWatermark": {
+    "message": "Añade una marca de agua y la fecha a las capturas compartidas. El título y el marco siempre se muestran."
+  },
+  "msgShareWatermarkEnabled": {
+    "message": "Marca de agua en imágenes compartidas activada"
+  },
+  "msgShareWatermarkDisabled": {
+    "message": "Marca de agua en imágenes compartidas desactivada"
+  },
+  "msgImagesSkippedForPanels": {
+    "message": "Las imágenes no se enviaron a: $1"
+  },
+  "headingAddCustomProvider": {
+    "message": "Añadir IA personalizada"
+  },
+  "labelCustomProviderName": {
+    "message": "Nombre (máx. 40 caracteres)"
+  },
+  "placeholderCustomProviderName": {
+    "message": "Mi asistente de IA"
+  },
+  "labelCustomProviderUrl": {
+    "message": "URL"
+  },
+  "placeholderCustomProviderUrl": {
+    "message": "https://chat.example.com o http://localhost:3000"
+  },
+  "btnAddCustomProvider": {
+    "message": "Añadir"
+  },
+  "msgCustomProviderOriginPreview": {
+    "message": "PrismCanvas solicitará acceso a $1"
+  },
+  "msgCustomProviderUnsupportedChrome": {
+    "message": "Para añadir o activar sitios de IA personalizados se requiere Chrome 145 o superior."
+  },
+  "errCustomNameRequired": {
+    "message": "Introduce un nombre para esta IA personalizada."
+  },
+  "errCustomNameTooLong": {
+    "message": "El nombre debe tener 40 caracteres o menos."
+  },
+  "errCustomUrlInvalid": {
+    "message": "Introduce una URL válida (por ejemplo, https://chat.example.com o http://localhost:3000)."
+  },
+  "errCustomUrlUnsupportedScheme": {
+    "message": "Solo se admiten URL https:// y http:// locales."
+  },
+  "errCustomUrlEmptyHost": {
+    "message": "La URL debe incluir un nombre de host."
+  },
+  "errCustomUrlCredentials": {
+    "message": "Elimina el usuario y la contraseña de la URL."
+  },
+  "errCustomUrlInsecureHttp": {
+    "message": "http:// sin cifrar solo se permite en localhost e IP privadas de LAN (192.168.x, 10.x, 172.16-31.x). Para .local, Tailscale o dominios personalizados, usa la IP de LAN o https://."
+  },
+  "errCustomUrlBuiltinOrigin": {
+    "message": "Este sitio ya está disponible como proveedor integrado."
+  },
+  "errCustomUrlDuplicateOrigin": {
+    "message": "Ya se ha añadido una IA personalizada para este origen."
+  },
+  "msgCustomProviderPermissionDenied": {
+    "message": "No se concedió acceso al sitio $1."
+  },
+  "errCustomProviderSaveFailed": {
+    "message": "No se pudo guardar la IA personalizada. Inténtalo de nuevo."
+  },
+  "msgCustomProviderAdded": {
+    "message": "IA personalizada añadida: $1"
+  },
+  "msgCustomProviderDeleted": {
+    "message": "IA personalizada eliminada: $1"
+  },
+  "msgConfirmDeleteCustomInline": {
+    "message": "¿Eliminar?"
+  },
+  "btnConfirmDeleteCustom": {
+    "message": "Confirmar"
+  },
+  "ariaDeleteCustomProvider": {
+    "message": "Eliminar $1"
+  },
+  "labelCustomProviderKind": {
+    "message": "Tipo de conexión"
+  },
+  "optionCustomProviderKindWeb": {
+    "message": "Interfaz web (incrustar sitio de chat)"
+  },
+  "optionCustomProviderKindApi": {
+    "message": "API compatible con OpenAI"
+  },
+  "labelCustomApiEndpointUrl": {
+    "message": "URL base o URL de Chat Completions"
+  },
+  "placeholderCustomApiEndpointUrl": {
+    "message": "https://openrouter.ai/api/v1 o http://localhost:11434/v1"
+  },
+  "labelCustomProviderModel": {
+    "message": "ID del modelo"
+  },
+  "placeholderCustomProviderModel": {
+    "message": "gpt-4o-mini o qwen2.5:14b"
+  },
+  "labelCustomProviderApiKey": {
+    "message": "Clave API (opcional para endpoints locales)"
+  },
+  "placeholderCustomProviderApiKey": {
+    "message": "sk-... (guardada solo en este dispositivo)"
+  },
+  "btnShowApiKey": {
+    "message": "Mostrar"
+  },
+  "btnHideApiKey": {
+    "message": "Ocultar"
+  },
+  "msgCustomApiEndpointPreview": {
+    "message": "PrismCanvas solicitará acceso a $1 · Endpoint: $2"
+  },
+  "noteCustomApiLocalOnly": {
+    "message": "Las claves API se guardan únicamente en este dispositivo, nunca se sincronizan ni exportan, y solo se envían al endpoint configurado."
+  },
+  "errCustomModelRequired": {
+    "message": "Introduce un ID de modelo (por ejemplo, gpt-4o-mini o qwen2.5:14b)."
+  },
+  "errCustomModelTooLong": {
+    "message": "El ID del modelo debe tener 200 caracteres o menos."
+  },
+  "errCustomApiKeyTooLong": {
+    "message": "La clave API supera la longitud máxima permitida."
+  },
+  "ariaEditCustomProvider": {
+    "message": "Editar $1"
+  },
+  "headingEditCustomProvider": {
+    "message": "Editar IA personalizada"
+  },
+  "btnSaveCustomProvider": {
+    "message": "Guardar cambios"
+  },
+  "placeholderCustomProviderApiKeyKeepExisting": {
+    "message": "Déjelo vacío para conservar la clave guardada o ingrese una nueva"
+  },
+  "labelClearSavedApiKey": {
+    "message": "Eliminar clave API guardada"
+  },
+  "msgCustomProviderUpdated": {
+    "message": "IA personalizada actualizada: $1"
+  },
+  "btnLoadModels": {
+    "message": "Cargar modelos"
+  },
+  "btnRefreshModels": {
+    "message": "Actualizar"
+  },
+  "msgModelsLoading": {
+    "message": "Cargando…"
+  },
+  "msgModelsLoadedCount": {
+    "message": "$1 modelos"
+  },
+  "msgModelsNoMatch": {
+    "message": "Sin coincidencias — se usará el ID de modelo escrito"
+  },
+  "errModelsLoadFailed": {
+    "message": "No se pudo cargar la lista de modelos ($1). Puedes escribir el ID del modelo manualmente."
+  },
+  "descAddCustomProviderIntro": {
+    "message": "¿No ves tu IA favorita arriba? Añade casi cualquier sitio web de chat de IA o API compatible con OpenAI aquí mismo."
+  },
+  "optionCustomProviderKindWebSite": {
+    "message": "Sitio web de IA"
+  },
+  "optionCustomProviderKindWebLocal": {
+    "message": "Web local / autoalojada"
+  },
+  "placeholderCustomProviderNameWebSite": {
+    "message": "Perplexity"
+  },
+  "placeholderCustomProviderNameWebLocal": {
+    "message": "Open WebUI"
+  },
+  "placeholderCustomProviderNameApi": {
+    "message": "Ollama / OpenRouter"
+  },
+  "labelCustomProviderUrlWebSite": {
+    "message": "URL del sitio web de IA"
+  },
+  "labelCustomProviderUrlWebLocal": {
+    "message": "URL local o autoalojada"
+  },
+  "placeholderCustomProviderUrlWebSite": {
+    "message": "https://www.perplexity.ai"
+  },
+  "placeholderCustomProviderUrlWebLocal": {
+    "message": "http://localhost:3000 o http://127.0.0.1:8080"
+  },
+  "hintCustomProviderModeWebSite": {
+    "message": "Pega casi cualquier sitio de chat de IA (p. ej., https://www.perplexity.ai, https://chat.mistral.ai, https://poe.com, https://muse.ai) para compararlos lado a lado."
+  },
+  "hintCustomProviderModeWebLocal": {
+    "message": "Incrusta apps de chat autoalojadas (Open WebUI, LibreChat, LobeChat, Dify): http:// sin cifrar funciona en localhost e IP privadas de LAN (192.168.x, 10.x, 172.16-31.x); para nombres .local, Tailscale o dominios de equipo, usa la IP de LAN o https://."
+  },
+  "hintCustomProviderModeApi": {
+    "message": "Conecta servidores locales (Ollama funciona sin configurar CORS, LM Studio, vLLM) o APIs en la nube (OpenRouter, DeepSeek, OpenAI) y haz clic en «Cargar modelos»."
+  },
+  "labelCustomProviderExamples": {
+    "message": "Relleno rápido:"
+  },
+  "chipCustomExampleOllamaLocal": {
+    "message": "Ollama (local)"
+  },
+  "menuAddCustomProvider": {
+    "message": "Añadir IA personalizada / Más proveedores…"
+  },
+  "menuAddCustomProviderHint": {
+    "message": "Perplexity, Poe, Ollama, API…"
+  },
+  "menuAllEnabledProvidersOpen": {
+    "message": "Todas las IA activadas ya están abiertas"
+  },
+  "btnAttachFilesTitle": {
+    "message": "Adjuntar imágenes o documentos"
+  },
+  "msgDocumentsSkippedForPanels": {
+    "message": "Documentos omitidos para: $1"
+  },
+  "msgAllPanelsSkippedDocuments": {
+    "message": "Ninguno de los paneles activos admite los documentos adjuntos."
+  },
+  "msgAttachmentUnsupportedType": {
+    "message": "Tipo de archivo no compatible: $1"
+  },
+  "msgAttachmentInvalidContent": {
+    "message": "El contenido del archivo no coincide con su formato: $1"
+  },
+  "msgDocumentTooLarge": {
+    "message": "El tamaño del documento debe ser inferior a 10 MB"
+  },
+  "msgAttachmentTotalSizeExceeded": {
+    "message": "El tamaño total de los adjuntos no puede superar los 25 MB"
+  },
+  "msgAttachmentMaxCount": {
+    "message": "Se permiten como máximo $1 adjuntos"
+  },
+  "msgDocumentMaxCount": {
+    "message": "Se permiten como máximo $1 documentos"
+  },
+  "msgAttachmentsOmittedOnModeSwitch": {
+    "message": "Los documentos grandes o binarios no se conservaron al cambiar de modo de vista."
+  },
+  "msgEnterMessageOrAttachment": {
+    "message": "Escribe un mensaje o adjunta un archivo"
+  },
+  "ariaRemoveAttachment": {
+    "message": "Quitar $1"
+  },
+  "appBrandSubtitle": {
+    "message": "AI IMAGE STUDIO"
+  }
+}

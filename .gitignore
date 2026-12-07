@@ -1,0 +1,16 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Chrome Extension generated metadata & packages
+_metadata/
+*.crx
+*.pem
+*.zip
+
+# Node / Test artifacts
+node_modules/
+.env
+.env.*

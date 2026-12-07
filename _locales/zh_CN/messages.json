@@ -1,0 +1,1720 @@
+{
+  "extensionName": {
+    "message": "PrismCanvas 棱镜画坊"
+  },
+  "extensionDescription": {
+    "message": "多模型并行 AI 生图与同屏精修工作台：支持 ChatGPT 与 Gemini 分屏并发出图、参考图角色锁定与红笔标注、Gemini Flash 实时 Tab 提示词优化及 800% 细节放大对比。"
+  },
+  "commandOpenSidebar": {
+    "message": "打开PrismCanvas（棱镜画坊）"
+  },
+  "commandOpenPromptLibrary": {
+    "message": "打开提示词库"
+  },
+  "actionDefaultTitle": {
+    "message": "打开PrismCanvas"
+  },
+  "settingsTitle": {
+    "message": "PrismCanvas · 设置"
+  },
+  "settingsSubtitle": {
+    "message": "自定义您的多 AI 比较体验"
+  },
+  "sectionAppearance": {
+    "message": "外观"
+  },
+  "labelTheme": {
+    "message": "主题"
+  },
+  "descTheme": {
+    "message": "选择您喜欢的配色方案"
+  },
+  "themeAuto": {
+    "message": "自动（系统）"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
+  "labelLanguage": {
+    "message": "语言"
+  },
+  "descLanguage": {
+    "message": "选择您喜欢的界面语言"
+  },
+  "langEnglish": {
+    "message": "English （英语）"
+  },
+  "langSimplifiedChinese": {
+    "message": "简体中文"
+  },
+  "langTraditionalChinese": {
+    "message": "繁體中文"
+  },
+  "langKorean": {
+    "message": "한국어 (Korean)"
+  },
+  "langJapanese": {
+    "message": "日本語 (Japanese)"
+  },
+  "langSpanish": {
+    "message": "Español (Spanish)"
+  },
+  "langFrench": {
+    "message": "Français (French)"
+  },
+  "langGerman": {
+    "message": "Deutsch (German)"
+  },
+  "langItalian": {
+    "message": "Italiano (Italian)"
+  },
+  "langRussian": {
+    "message": "Русский (Russian)"
+  },
+  "msgLanguageUpdated": {
+    "message": "语言更新成功"
+  },
+  "sectionProviders": {
+    "message": "AI 提供商"
+  },
+  "labelEnabledProviders": {
+    "message": "已启用的提供商"
+  },
+  "descEnabledProviders": {
+    "message": "启用或拖拽排序内置平台，也可在下方添加几乎任意AI网站（如Perplexity、秘塔、Poe）或OpenAI兼容API。"
+  },
+  "sectionKeyboardShortcuts": {
+    "message": "键盘快捷键"
+  },
+  "sectionKeyboard": {
+    "message": "键盘"
+  },
+  "labelEnableShortcut": {
+    "message": "启用键盘快捷键"
+  },
+  "descEnableShortcut": {
+    "message": "控制是否可用浏览器快捷键打开PrismCanvas（棱镜画坊）。"
+  },
+  "labelDefaultShortcuts": {
+    "message": "默认快捷键"
+  },
+  "descDefaultShortcuts": {
+    "message": "Command+Shift+E（Windows/Linux 上为 Ctrl+Shift+E）打开PrismCanvas（棱镜画坊）。<br>Command+Shift+L（Windows/Linux 上为 Ctrl+Shift+L）打开提示词库。<br>安装后可能需要在 chrome://extensions/shortcuts 中确认或设置快捷键。"
+  },
+  "btnOpenShortcuts": {
+    "message": "打开快捷键设置"
+  },
+  "labelEdgeConfirm": {
+    "message": "在 Microsoft Edge 中确认"
+  },
+  "descEdgeConfirm": {
+    "message": "Edge 需要您确认一次快捷键。点击配置可直接跳转到 Edge 快捷键页面。"
+  },
+  "btnConfigureEdge": {
+    "message": "在 Edge 中配置"
+  },
+  "sectionContentSending": {
+    "message": "内容发送"
+  },
+  "labelSourceUrlPlacement": {
+    "message": "来源网址位置"
+  },
+  "descSourceUrlPlacement": {
+    "message": "选择向 AI 提供商发送选定文本或页面内容时来源网址的放置位置"
+  },
+  "urlPlacementEnd": {
+    "message": "在末尾（内容之后）"
+  },
+  "urlPlacementBeginning": {
+    "message": "在开头（内容之前）"
+  },
+  "urlPlacementNone": {
+    "message": "不包含网址"
+  },
+  "sectionEnterBehavior": {
+    "message": "回车键行为"
+  },
+  "descEnterBehavior1": {
+    "message": "自定义在 AI 提供商输入字段中输入时回车键和修饰键的工作方式。"
+  },
+  "descEnterBehavior2": {
+    "message": "<strong>适用于:</strong> ChatGPT、Claude、Gemini、Grok、DeepSeek、Kimi、Doubao、Qwen (China)、Qwen (Global)、Zhipu (China)、Z.ai (Global)、Yuanbao、Google AI Studio 和 Google(AI 模式)。"
+  },
+  "labelEnableEnterCustomization": {
+    "message": "启用回车键自定义"
+  },
+  "descEnableEnterCustomization": {
+    "message": "启用后，将修改所有支持的 AI 提供商的回车键行为"
+  },
+  "labelPreset": {
+    "message": "预设"
+  },
+  "descPreset": {
+    "message": "选择常见的按键组合模式"
+  },
+  "presetDefault": {
+    "message": "默认（回车 = 发送，Shift + 回车 = 换行）"
+  },
+  "presetSwapped": {
+    "message": "交换（回车 = 换行，Shift + 回车 = 发送）"
+  },
+  "presetSlack": {
+    "message": "Slack 风格（回车 = 发送，Ctrl + 回车 = 换行）"
+  },
+  "presetDiscord": {
+    "message": "Discord 风格（回车 = 换行，Ctrl + 回车 = 发送）"
+  },
+  "presetCustom": {
+    "message": "自定义"
+  },
+  "labelInsertNewline": {
+    "message": "插入换行"
+  },
+  "labelSendMessage": {
+    "message": "发送消息"
+  },
+  "sectionPromptLibrary": {
+    "message": "提示词库"
+  },
+  "descPromptLibrary": {
+    "message": "导入为 AI 工作流、研究、编码和分析精心挑选的元提示"
+  },
+  "labelDefaultLibrary": {
+    "message": "默认提示词库"
+  },
+  "descDefaultLibrary": {
+    "message": "用于提示词优化、规划、编码、测试、研究、写作等的元提示。包含对动态模板的变量支持。"
+  },
+  "btnImportDefault": {
+    "message": "导入默认提示词"
+  },
+  "btnImportCustom": {
+    "message": "导入自定义提示词"
+  },
+  "descCustomPromptGuide": {
+    "message": "需要帮助格式化自定义提示词？打开指南或下载 JSON 模板。"
+  },
+  "btnOpenPromptGuide": {
+    "message": "打开指南"
+  },
+  "btnDownloadPromptTemplate": {
+    "message": "下载模板"
+  },
+  "msgPromptGuideTip": {
+    "message": "提示：在“设置 > Prompt Library”中打开指南或下载 JSON 模板。"
+  },
+  "noteCustomImport": {
+    "message": "导入自定义提示词前，请先阅读： <code style = \"background: #f5f5f5; padding: 2px 6px; border - radius: 3px;\">data/prompt - libraries/Generate_a_Basic_Prompt_Library.md</code>"
+  },
+  "sectionDataManagement": {
+    "message": "数据管理"
+  },
+  "statPrompts": {
+    "message": "提示词"
+  },
+  "statStorage": {
+    "message": "已用存储"
+  },
+  "labelExport": {
+    "message": "导出数据"
+  },
+  "descExport": {
+    "message": "将所有提示词和设置下载为 JSON"
+  },
+  "btnExport": {
+    "message": "导出"
+  },
+  "labelImport": {
+    "message": "导入数据"
+  },
+  "descImport": {
+    "message": "从 JSON 文件恢复提示词和设置"
+  },
+  "btnImport": {
+    "message": "导入"
+  },
+  "sectionDangerZone": {
+    "message": "危险区域"
+  },
+  "descDangerZone": {
+    "message": "这些操作无法撤销。请谨慎使用。"
+  },
+  "labelClearPrompts": {
+    "message": "清空提示词"
+  },
+  "descClearPrompts": {
+    "message": "从您的库中删除所有提示词"
+  },
+  "labelResetSettings": {
+    "message": "重置设置"
+  },
+  "descResetSettings": {
+    "message": "将所有设置重置为默认值"
+  },
+  "btnClear": {
+    "message": "清空"
+  },
+  "btnReset": {
+    "message": "重置"
+  },
+  "sectionAbout": {
+    "message": "关于"
+  },
+  "labelVersion": {
+    "message": "版本 $1"
+  },
+  "labelBuild": {
+    "message": "构建"
+  },
+  "btnCheckUpdates": {
+    "message": "检查 PrismCanvas 版本"
+  },
+  "linkDownloadLatest": {
+    "message": "获取 PrismCanvas 版本"
+  },
+  "descAbout1": {
+    "message": "使用 PrismCanvas（棱镜画坊），向 ChatGPT、Gemini 等多窗口同步发送提示词、锁定参考图与导演参数，支持 800% 细节放大同屏对比与跨模型一键接力改图。"
+  },
+  "descAbout2": {
+    "message": "采用 MIT 许可证发布的开源多模型 AI 视觉创作工作台。"
+  },
+  "msgThemeUpdated": {
+    "message": "主题已更新"
+  },
+  "msgProviderUpdated": {
+    "message": "默认提供商已更新"
+  },
+  "msgProviderSettingsUpdated": {
+    "message": "提供商设置已更新"
+  },
+  "msgProviderPermissionRequired": {
+    "message": "需要网站访问权限才能启用 $PROVIDER$。",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgProviderPermissionRequestFailed": {
+    "message": "无法为 $PROVIDER$ 请求网站访问权限。",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgShortcutEnabled": {
+    "message": "键盘快捷键已启用"
+  },
+  "msgShortcutDisabled": {
+    "message": "键盘快捷键已禁用"
+  },
+  "msgEnterCustomizationEnabled": {
+    "message": "回车键自定义已启用"
+  },
+  "msgEnterCustomizationDisabled": {
+    "message": "回车键自定义已禁用"
+  },
+  "msgSourceUrlPlacementUpdated": {
+    "message": "来源网址位置已更新"
+  },
+  "msgPresetChanged": {
+    "message": "预设已更改为： $PRESET$",
+    "placeholders": {
+      "preset": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgCustomKeyMappingSaved": {
+    "message": "自定义键映射已保存"
+  },
+  "msgDataExported": {
+    "message": "数据导出成功"
+  },
+  "msgDataImported": {
+    "message": "数据导入成功"
+  },
+  "msgDataImportedDetails": {
+    "message": "数据导入成功 — $DETAILS$。",
+    "placeholders": {
+      "details": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsImported": {
+    "message": "成功导入 $COUNT$ 个提示词",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsImportedWithSkipped": {
+    "message": "成功导入 $IMPORTED$ 个提示词 ($SKIPPED$ 个已存在)",
+    "placeholders": {
+      "imported": {
+        "content": "$1"
+      },
+      "skipped": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgPromptsAlreadyExist": {
+    "message": "所有提示词已存在于您的库中"
+  },
+  "msgAlreadyImported": {
+    "message": "已导入"
+  },
+  "msgCustomPromptsImported": {
+    "message": "成功导入 $IMPORTED$ 个自定义提示词",
+    "placeholders": {
+      "imported": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgPromptsCleared": {
+    "message": "所有提示词已被删除"
+  },
+  "msgSettingsReset": {
+    "message": "所有设置已重置为默认值"
+  },
+  "msgUpdateAvailable": {
+    "message": "PrismCanvas 有新版本。"
+  },
+  "msgUpToDate": {
+    "message": "未发现更新的 PrismCanvas 版本。"
+  },
+  "msgCheckingUpdates": {
+    "message": "正在检查..."
+  },
+  "msgUpdateCheckFailed": {
+    "message": "检查更新失败"
+  },
+  "msgVersionUnknown": {
+    "message": "版本未知"
+  },
+  "msgCommitHashUnavailable": {
+    "message": "提交哈希不可用"
+  },
+  "msgBuildInfo": {
+    "message": "构建： $HASH$ ($DATE$)",
+    "placeholders": {
+      "hash": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgUpdateStatusAvailable": {
+    "message": "<strong>PrismCanvas 有新版本。</strong><br>上游版本：$LATEST$<br>已安装版本：$CURRENT$",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "msgUpdateStatusCurrent": {
+    "message": "您已是最新版本！"
+  },
+  "msgUpdateStatusError": {
+    "message": "检查更新失败"
+  },
+  "errAtLeastOneProvider": {
+    "message": "至少需要启用一个提供商"
+  },
+  "errExportFailed": {
+    "message": "导出数据失败"
+  },
+  "errImportFailed": {
+    "message": "导入数据失败。请检查文件格式。"
+  },
+  "errClearPromptsFailed": {
+    "message": "清空提示词失败"
+  },
+  "errResetSettingsFailed": {
+    "message": "重置设置失败"
+  },
+  "errImportDefaultLibrary": {
+    "message": "导入默认库失败"
+  },
+  "errImportCustomLibrary": {
+    "message": "导入自定义提示词失败"
+  },
+  "errInvalidFormat": {
+    "message": "无效格式： 文件必须包含提示词的 JSON 数组"
+  },
+  "errInvalidPromptStructure": {
+    "message": "无效的提示词结构 - 查看警告了解详情"
+  },
+  "errInvalidJSON": {
+    "message": "无效的 JSON 文件格式"
+  },
+  "errValidationErrors": {
+    "message": "$COUNT$ 个提示词存在验证错误",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "confirmImportData": {
+    "message": "从 $DATE$ 导入数据？\n\n这将添加：\n- $PROMPTS$ 个提示词\n- $CONVERSATIONS$ 个对话\n- 设置配置\n\n除非发现重复项，否则现有数据将被保留。",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      },
+      "prompts": {
+        "content": "$2"
+      },
+      "conversations": {
+        "content": "$3"
+      }
+    }
+  },
+  "confirmClearPrompts": {
+    "message": "您确定要删除所有提示词吗？\n\n这将永久删除您库中的所有提示词。\n\n此操作无法撤销！"
+  },
+  "confirmResetSettings": {
+    "message": "您确定要将所有设置重置为默认值吗？\n\n这将重置：\n- 主题设置\n- 默认提供商\n- 键盘快捷键\n- 所有其他首选项\n\n您的提示词不会受到影响。\n\n此操作无法撤销！"
+  },
+  "contextMenuSendTo": {
+    "message": "发送到PrismCanvas"
+  },
+  "sidebarPromptGenie": {
+    "message": "提示词精灵"
+  },
+  "sidebarEditingPrompt": {
+    "message": "编辑提示词"
+  },
+  "placeholderSearch": {
+    "message": "搜索..."
+  },
+  "placeholderSearchConversations": {
+    "message": "搜索对话..."
+  },
+  "placeholderSearchPrompts": {
+    "message": "搜索提示词..."
+  },
+  "btnSave": {
+    "message": "保存"
+  },
+  "btnCancel": {
+    "message": "取消"
+  },
+  "btnClose": {
+    "message": "关闭"
+  },
+  "btnDelete": {
+    "message": "删除"
+  },
+  "btnEdit": {
+    "message": "编辑"
+  },
+  "btnCopy": {
+    "message": "复制"
+  },
+  "tooltipSaveNew": {
+    "message": "保存为新提示词"
+  },
+  "tooltipCopyClipboard": {
+    "message": "复制到剪贴板"
+  },
+  "tooltipClear": {
+    "message": "清空"
+  },
+  "tooltipSelectProvider": {
+    "message": "选择提供商"
+  },
+  "tooltipSendProvider": {
+    "message": "发送到选定的提供商"
+  },
+  "tooltipFilterProvider": {
+    "message": "按提供商筛选"
+  },
+  "tooltipShowSearchTips": {
+    "message": "显示搜索提示"
+  },
+  "tooltipShowFavorites": {
+    "message": "仅显示收藏"
+  },
+  "tooltipFilterCategory": {
+    "message": "按类别筛选"
+  },
+  "tooltipRecentlyUsed": {
+    "message": "最近使用"
+  },
+  "tooltipMostUsed": {
+    "message": "最常使用"
+  },
+  "tooltipAlphabetical": {
+    "message": "A - Z"
+  },
+  "tooltipNewestFirst": {
+    "message": "最新优先"
+  },
+  "tooltipToggleSection": {
+    "message": "切换部分"
+  },
+  "tooltipCopyContent": {
+    "message": "复制内容"
+  },
+  "tooltipInsertBeginning": {
+    "message": "插入到开头"
+  },
+  "tooltipInsertEnd": {
+    "message": "插入到末尾"
+  },
+  "tooltipReplaceAll": {
+    "message": "全部替换"
+  },
+  "labelAllProviders": {
+    "message": "所有提供商"
+  },
+  "labelAllCategories": {
+    "message": "所有类别"
+  },
+  "labelRecentlyUsed": {
+    "message": "最近使用"
+  },
+  "labelTopFavorites": {
+    "message": "热门收藏"
+  },
+  "loadingText": {
+    "message": "加载中..."
+  },
+  "optionsPageTitle": {
+    "message": "PrismCanvas · 设置"
+  },
+  "headerSettingsTitle": {
+    "message": "PrismCanvas · 设置"
+  },
+  "headerSettingsSubtitle": {
+    "message": "管理 AI 站点、窗口布局和快捷键。"
+  },
+  "labelEnableKeyboardShortcut": {
+    "message": "启用键盘快捷键"
+  },
+  "descEnableKeyboardShortcut": {
+    "message": "控制是否可用浏览器快捷键打开PrismCanvas（棱镜画坊）。"
+  },
+  "labelEdgeShortcutHelper": {
+    "message": "在 Microsoft Edge 中确认"
+  },
+  "descEdgeShortcutHelper": {
+    "message": "Edge 需要您确认一次快捷键。点击配置可直接跳转到 Edge 快捷键页面。"
+  },
+  "labelEnableEnterCustom": {
+    "message": "启用回车键自定义"
+  },
+  "descEnableEnterCustom": {
+    "message": "启用后，将修改所有支持的 AI 提供商的回车键行为"
+  },
+  "keyShift": {
+    "message": "Shift"
+  },
+  "keyCtrl": {
+    "message": "Ctrl"
+  },
+  "keyAlt": {
+    "message": "Alt"
+  },
+  "keyMeta": {
+    "message": "⌘/Win"
+  },
+  "keyPlusEnter": {
+    "message": "+ Enter"
+  },
+  "labelDefaultPromptLibrary": {
+    "message": "默认提示词库"
+  },
+  "descDefaultPromptLibrary": {
+    "message": "用于提示词优化、规划、编码、测试、研究、写作等的元提示。包含对动态模板的变量支持。"
+  },
+  "statStorageUsed": {
+    "message": "已用存储"
+  },
+  "labelExportData": {
+    "message": "导出数据"
+  },
+  "descExportData": {
+    "message": "将所有提示词和设置下载为 JSON"
+  },
+  "labelImportData": {
+    "message": "导入数据"
+  },
+  "descImportData": {
+    "message": "从 JSON 文件恢复提示词和设置"
+  },
+  "labelLoading": {
+    "message": "加载中..."
+  },
+  "msgAllPromptsExist": {
+    "message": "所有提示词已存在"
+  },
+  "msgChecking": {
+    "message": "检查中..."
+  },
+  "msgCheckUpdatesFailed": {
+    "message": "无法检查 PrismCanvas 版本。"
+  },
+  "msgClearHistoryFailed": {
+    "message": "清空历史失败"
+  },
+  "msgClearPromptsFailed": {
+    "message": "清空提示词失败"
+  },
+  "msgCustomImportFailed": {
+    "message": "导入自定义提示词失败"
+  },
+  "msgDataExportFailed": {
+    "message": "导出数据失败"
+  },
+  "msgDataImportFailed": {
+    "message": "导入数据失败"
+  },
+  "msgDefaultImportFailed": {
+    "message": "导入默认提示词失败"
+  },
+  "msgDefaultProviderUpdated": {
+    "message": "默认提供商已更新"
+  },
+  "msgEnterCustomDisabled": {
+    "message": "回车键自定义已禁用"
+  },
+  "msgEnterCustomEnabled": {
+    "message": "回车键自定义已启用"
+  },
+  "msgImported": {
+    "message": "已导入"
+  },
+  "msgImporting": {
+    "message": "导入中..."
+  },
+  "msgInvalidFormat": {
+    "message": "格式无效"
+  },
+  "msgInvalidJSON": {
+    "message": "JSON 格式无效"
+  },
+  "msgInvalidPromptFormat": {
+    "message": "提示词格式无效"
+  },
+  "msgInvalidPromptStructure": {
+    "message": "提示词结构无效"
+  },
+  "msgJSONParseError": {
+    "message": "JSON 解析错误"
+  },
+  "msgLatestVersion": {
+    "message": "未发现更新的 PrismCanvas 版本。"
+  },
+  "msgOneProviderRequired": {
+    "message": "至少需要一个提供商"
+  },
+  "msgResetSettingsFailed": {
+    "message": "重置设置失败"
+  },
+  "msgUnknownCount": {
+    "message": "未知数量"
+  },
+  "msgDefaultPromptsImported": {
+    "message": "已导入默认提示词"
+  },
+  "msgConversationsImported": {
+    "message": "已导入对话"
+  },
+  "msgPromptsCount": {
+    "message": "$COUNT$ 个提示词",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "errVersionInfoFailed": {
+    "message": "加载版本信息失败"
+  },
+  "errGitHubFetchFailed": {
+    "message": "从 GitHub 获取最新提交失败"
+  },
+  "dlgDuplicateTitle": {
+    "message": "对话已保存"
+  },
+  "dlgDuplicateDesc": {
+    "message": "此对话先前已保存："
+  },
+  "dlgDuplicateSaved": {
+    "message": "保存时间：$DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "dlgDuplicateQuestion": {
+    "message": "是否用当前版本覆盖？"
+  },
+  "btnOverwrite": {
+    "message": "覆盖"
+  },
+  "errExtensionAPI": {
+    "message": "扩展 API 不可用。请尝试重新加载页面。"
+  },
+  "errExtensionReloaded": {
+    "message": "扩展已重新加载。请重新加载此页面并重试保存。"
+  },
+  "errSaveFailed": {
+    "message": "保存失败：$ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "errExtractFailed": {
+    "message": "提取对话失败：$ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "labelOpenMode": {
+    "message": "打开模式"
+  },
+  "descOpenMode": {
+    "message": "选择点击扩展图标或使用快捷键时如何打开PrismCanvas（棱镜画坊）。"
+  },
+  "optionTabMode": {
+    "message": "标签页（新标签页）"
+  },
+  "optionPopupMode": {
+    "message": "弹出窗口"
+  },
+  "switchToTabMode": {
+    "message": "标签页模式"
+  },
+  "switchToTabModeTitle": {
+    "message": "切换到标签页模式"
+  },
+  "switchToPopupMode": {
+    "message": "弹窗模式"
+  },
+  "switchToPopupModeTitle": {
+    "message": "切换到弹出窗口模式"
+  },
+  "openProviderTopLevelTitle": {
+    "message": "在新标签页中打开"
+  },
+  "msgOpenModeUpdated": {
+    "message": "打开模式已更新"
+  },
+  "msgLayoutUpdated": {
+    "message": "布局已更新"
+  },
+  "msgDataImportedWithCount": {
+    "message": "成功导入 $COUNT$ 个提示词",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "ratingPromptMessage": {
+    "message": "喜欢PrismCanvas（棱镜画坊）吗？欢迎给我们反馈"
+  },
+  "ratingPromptRate": {
+    "message": "去评分"
+  },
+  "ratingPromptLater": {
+    "message": "以后再说"
+  },
+  "ratingPromptNever": {
+    "message": "不再询问"
+  },
+  "shareButtonText": {
+    "message": "分享"
+  },
+  "shareButtonTitle": {
+    "message": "分享当前对比的截图，图片只保存在你的设备上。"
+  },
+  "shareDialogTitle": {
+    "message": "分享对比截图"
+  },
+  "shareDialogClose": {
+    "message": "关闭"
+  },
+  "sharePrivacyWarning": {
+    "message": "分享前请检查图片：其中可能包含侧边栏的聊天记录、账号名称或头像。"
+  },
+  "shareCopyButton": {
+    "message": "复制到剪贴板"
+  },
+  "shareDownloadButton": {
+    "message": "下载 PNG"
+  },
+  "shareCopied": {
+    "message": "图片已复制到剪贴板"
+  },
+  "shareCopyFailed": {
+    "message": "无法复制图片，请改用“下载 PNG”。"
+  },
+  "shareCaptureCancelled": {
+    "message": "已取消截图"
+  },
+  "shareCaptureWrongSurface": {
+    "message": "要截图，请选择共享当前PrismCanvas（棱镜画坊）标签页"
+  },
+  "shareCaptureTabHidden": {
+    "message": "截图已停止：完成前请保持在此PrismCanvas（棱镜画坊）标签页"
+  },
+  "shareCaptureFailed": {
+    "message": "无法截取对比画面"
+  },
+  "shareCaptureLayoutChanged": {
+    "message": "窗口或面板大小一直在变，无法截取对比画面，请再试一次"
+  },
+  "shareModeLabel": {
+    "message": "截图范围"
+  },
+  "shareModeCurrent": {
+    "message": "当前视图"
+  },
+  "shareModeFull": {
+    "message": "完整回答"
+  },
+  "shareTitleLabel": {
+    "message": "标题"
+  },
+  "shareTitlePlaceholder": {
+    "message": "添加标题（可选）"
+  },
+  "shareSnapshotTagline": {
+    "message": "并排对比 AI"
+  },
+  "shareSnapshotPromptLabel": {
+    "message": "提示词"
+  },
+  "shareSnapshotCaption": {
+    "message": "免费 Chrome 扩展"
+  },
+  "shareSnapshotSubline": {
+    "message": "同一提示词 · $1 · 并排对比"
+  },
+  "shareTruncatedNote": {
+    "message": "回答太长，图片中只显示了开头部分：$1"
+  },
+  "shareInterruptedNote": {
+    "message": "页面未能截到结尾，只显示了开头部分：$1"
+  },
+  "shareCurrentViewOnly": {
+    "message": "仅当前视图：$1"
+  },
+  "panelResizeHandle": {
+    "message": "拖动可调整面板宽度，双击恢复默认"
+  },
+  "shareOutOfViewNote": {
+    "message": "未完整显示，未截入：$1 — 左右滚动后重新截图即可包含"
+  },
+  "shareShortcutHint": {
+    "message": "提示：在此页面按 $1 即可跳过 Chrome 的确认"
+  },
+  "shareToolbarHint": {
+    "message": "提示：在此页面点击工具栏中的PrismCanvas（棱镜画坊）图标即可跳过浏览器确认"
+  },
+  "shareProgressPreparing": {
+    "message": "正在准备截图…"
+  },
+  "shareProgressStep": {
+    "message": "正在截取第 $1 屏，共 $2 屏…"
+  },
+  "shareStreamStatus": {
+    "message": "正在共享此标签页，用于截图"
+  },
+  "shareStreamStop": {
+    "message": "停止"
+  },
+  "shareProgressHoldPointer": {
+    "message": "请保持鼠标不动片刻…"
+  },
+  "shareProgressCancel": {
+    "message": "取消"
+  },
+  "labelShareWatermark": {
+    "message": "在分享图片上显示水印"
+  },
+  "descShareWatermark": {
+    "message": "为分享截图添加水印和日期。截图始终保留标题和外框。"
+  },
+  "msgShareWatermarkEnabled": {
+    "message": "已开启分享图片水印"
+  },
+  "msgShareWatermarkDisabled": {
+    "message": "已关闭分享图片水印"
+  },
+  "msgImagesSkippedForPanels": {
+    "message": "未向以下面板发送图片：$1"
+  },
+  "headingAddCustomProvider": {
+    "message": "添加自定义AI"
+  },
+  "labelCustomProviderName": {
+    "message": "名称（最多40个字符）"
+  },
+  "placeholderCustomProviderName": {
+    "message": "我的AI助手"
+  },
+  "labelCustomProviderUrl": {
+    "message": "网址（URL）"
+  },
+  "placeholderCustomProviderUrl": {
+    "message": "https://chat.example.com或http://localhost:3000"
+  },
+  "btnAddCustomProvider": {
+    "message": "添加"
+  },
+  "msgCustomProviderOriginPreview": {
+    "message": "PrismCanvas（棱镜画坊）将请求访问 $1 的权限"
+  },
+  "msgCustomProviderUnsupportedChrome": {
+    "message": "添加或启用自定义AI网站需要Chrome 145或更高版本。"
+  },
+  "errCustomNameRequired": {
+    "message": "请输入自定义AI的名称。"
+  },
+  "errCustomNameTooLong": {
+    "message": "名称不能超过40个字符。"
+  },
+  "errCustomUrlInvalid": {
+    "message": "请输入有效的网址（例如https://chat.example.com或http://localhost:3000）。"
+  },
+  "errCustomUrlUnsupportedScheme": {
+    "message": "仅支持https://和本地http://网址。"
+  },
+  "errCustomUrlEmptyHost": {
+    "message": "网址必须包含主机名。"
+  },
+  "errCustomUrlCredentials": {
+    "message": "请移除网址中的用户名和密码。"
+  },
+  "errCustomUrlInsecureHttp": {
+    "message": "明文http://仅支持localhost和局域网私有IP（192.168.x、10.x、172.16-31.x）；.local、Tailscale或自定义域名请改填局域网IP或使用https://。"
+  },
+  "errCustomUrlBuiltinOrigin": {
+    "message": "该网站已作为内置服务商提供。"
+  },
+  "errCustomUrlDuplicateOrigin": {
+    "message": "该来源（Origin）的自定义AI已存在。"
+  },
+  "msgCustomProviderPermissionDenied": {
+    "message": "未授予对$1的网站访问权限。"
+  },
+  "errCustomProviderSaveFailed": {
+    "message": "保存自定义AI失败，请重试。"
+  },
+  "msgCustomProviderAdded": {
+    "message": "已添加自定义AI：$1"
+  },
+  "msgCustomProviderDeleted": {
+    "message": "已移除自定义AI：$1"
+  },
+  "msgConfirmDeleteCustomInline": {
+    "message": "确定移除？"
+  },
+  "btnConfirmDeleteCustom": {
+    "message": "确认"
+  },
+  "ariaDeleteCustomProvider": {
+    "message": "删除$1"
+  },
+  "labelCustomProviderKind": {
+    "message": "接入方式"
+  },
+  "optionCustomProviderKindWeb": {
+    "message": "网页版（嵌入聊天站点）"
+  },
+  "optionCustomProviderKindApi": {
+    "message": "OpenAI兼容API"
+  },
+  "labelCustomApiEndpointUrl": {
+    "message": "基础URL或Chat Completions接口地址"
+  },
+  "placeholderCustomApiEndpointUrl": {
+    "message": "https://openrouter.ai/api/v1或http://localhost:11434/v1"
+  },
+  "labelCustomProviderModel": {
+    "message": "模型ID"
+  },
+  "placeholderCustomProviderModel": {
+    "message": "gpt-4o-mini或qwen2.5:14b"
+  },
+  "labelCustomProviderApiKey": {
+    "message": "API密钥（本地接口可留空）"
+  },
+  "placeholderCustomProviderApiKey": {
+    "message": "sk-...（仅保存在当前设备）"
+  },
+  "btnShowApiKey": {
+    "message": "显示"
+  },
+  "btnHideApiKey": {
+    "message": "隐藏"
+  },
+  "msgCustomApiEndpointPreview": {
+    "message": "PrismCanvas（棱镜画坊）将请求访问 $1 · 接口 $2"
+  },
+  "noteCustomApiLocalOnly": {
+    "message": "API密钥仅保存在本机设备，不会同步或导出，且仅发送至你配置的接口地址。"
+  },
+  "errCustomModelRequired": {
+    "message": "请输入模型ID（例如gpt-4o-mini或qwen2.5:14b）。"
+  },
+  "errCustomModelTooLong": {
+    "message": "模型ID不能超过200个字符。"
+  },
+  "errCustomApiKeyTooLong": {
+    "message": "API密钥超出允许的最大长度。"
+  },
+  "ariaEditCustomProvider": {
+    "message": "编辑$1"
+  },
+  "headingEditCustomProvider": {
+    "message": "编辑自定义AI"
+  },
+  "btnSaveCustomProvider": {
+    "message": "保存修改"
+  },
+  "placeholderCustomProviderApiKeyKeepExisting": {
+    "message": "留空保持现有Key不变，或输入新Key替换"
+  },
+  "labelClearSavedApiKey": {
+    "message": "清除已保存的API Key"
+  },
+  "msgCustomProviderUpdated": {
+    "message": "已更新自定义AI：$1"
+  },
+  "btnLoadModels": {
+    "message": "加载模型"
+  },
+  "btnRefreshModels": {
+    "message": "刷新"
+  },
+  "msgModelsLoading": {
+    "message": "加载中…"
+  },
+  "msgModelsLoadedCount": {
+    "message": "$1个模型"
+  },
+  "msgModelsNoMatch": {
+    "message": "无匹配模型，可直接保存当前输入的模型ID"
+  },
+  "errModelsLoadFailed": {
+    "message": "无法加载模型列表（$1），你仍可直接手动输入模型ID。"
+  },
+  "descAddCustomProviderIntro": {
+    "message": "上面没有你想用的AI？绝大多数AI网站和OpenAI兼容API都可以在这里直接添加。"
+  },
+  "optionCustomProviderKindWebSite": {
+    "message": "AI网站"
+  },
+  "optionCustomProviderKindWebLocal": {
+    "message": "本地/自建网页端"
+  },
+  "placeholderCustomProviderNameWebSite": {
+    "message": "Perplexity"
+  },
+  "placeholderCustomProviderNameWebLocal": {
+    "message": "Open WebUI"
+  },
+  "placeholderCustomProviderNameApi": {
+    "message": "Ollama / OpenRouter"
+  },
+  "labelCustomProviderUrlWebSite": {
+    "message": "AI网站地址"
+  },
+  "labelCustomProviderUrlWebLocal": {
+    "message": "本地或自建地址"
+  },
+  "placeholderCustomProviderUrlWebSite": {
+    "message": "https://www.perplexity.ai"
+  },
+  "placeholderCustomProviderUrlWebLocal": {
+    "message": "http://localhost:3000或http://127.0.0.1:8080"
+  },
+  "hintCustomProviderModeWebSite": {
+    "message": "直接粘贴几乎任意AI对话网站地址（如https://www.perplexity.ai、https://metaso.cn、https://poe.com、https://muse.ai），无需等待内置更新即可并排对比。"
+  },
+  "hintCustomProviderModeWebLocal": {
+    "message": "嵌入自部署聊天界面（Open WebUI、LibreChat、LobeChat、Dify）：明文http://支持localhost与局域网私有IP（192.168.x、10.x、172.16-31.x）；.local主机名、Tailscale或团队域名请改填局域网IP或使用https://。"
+  },
+  "hintCustomProviderModeApi": {
+    "message": "连接本地模型服务（Ollama免配跨域直连、LM Studio、vLLM）或云端接口（OpenRouter、DeepSeek、硅基流动等），可点「加载模型」自动拉取列表。"
+  },
+  "labelCustomProviderExamples": {
+    "message": "快速填入："
+  },
+  "chipCustomExampleOllamaLocal": {
+    "message": "Ollama（本地）"
+  },
+  "menuAddCustomProvider": {
+    "message": "添加自定义AI / 更多平台…"
+  },
+  "menuAddCustomProviderHint": {
+    "message": "Perplexity、秘塔、Ollama、API…"
+  },
+  "menuAllEnabledProvidersOpen": {
+    "message": "已启用的AI均已打开"
+  },
+  "btnAttachFilesTitle": {
+    "message": "添加图片或文档"
+  },
+  "msgDocumentsSkippedForPanels": {
+    "message": "以下面板已跳过文档：$1"
+  },
+  "msgAllPanelsSkippedDocuments": {
+    "message": "当前打开的面板均不支持所选文档格式。"
+  },
+  "msgAttachmentUnsupportedType": {
+    "message": "不支持的文件格式：$1"
+  },
+  "msgAttachmentInvalidContent": {
+    "message": "文件内容与格式不符：$1"
+  },
+  "msgDocumentTooLarge": {
+    "message": "单个文档大小不能超过10MB"
+  },
+  "msgAttachmentTotalSizeExceeded": {
+    "message": "附件总大小不能超过25MB"
+  },
+  "msgAttachmentMaxCount": {
+    "message": "最多可添加$1个附件"
+  },
+  "msgDocumentMaxCount": {
+    "message": "最多可添加$1个文档"
+  },
+  "msgAttachmentsOmittedOnModeSwitch": {
+    "message": "切换视图模式时未保留大文档或二进制文档，请重新附加。"
+  },
+  "msgEnterMessageOrAttachment": {
+    "message": "请输入消息或添加附件"
+  },
+  "ariaRemoveAttachment": {
+    "message": "移除 $1"
+  },
+  "workspaceAddWindow": {
+    "message": "新增窗口"
+  },
+  "workspaceTargetWindow": {
+    "message": "发送到 $1"
+  },
+  "workspaceCloseWindow": {
+    "message": "关闭 $1"
+  },
+  "workspaceNoProviders": {
+    "message": "没有可添加的站点"
+  },
+  "workspaceLayoutTooSmall": {
+    "message": "此布局放不下当前的 $1 个窗口。"
+  },
+  "workspaceContinueConversation": {
+    "message": "在原会话继续"
+  },
+  "workspaceOpenError": {
+    "message": "打开原网页失败。"
+  },
+  "workspaceNewChat": {
+    "message": "在此窗口新建对话"
+  },
+  "workspaceSendOnlyHere": {
+    "message": "只发到此窗口"
+  },
+  "workspaceRefreshChat": {
+    "message": "刷新当前会话"
+  },
+  "workspaceUploading": {
+    "message": "上传中"
+  },
+  "workspaceFilling": {
+    "message": "填入中"
+  },
+  "workspaceSending": {
+    "message": "提交中"
+  },
+  "workspaceFilled": {
+    "message": "已填入"
+  },
+  "workspaceSubmitted": {
+    "message": "已提交"
+  },
+  "workspaceForwarded": {
+    "message": "已转交网页"
+  },
+  "workspaceManual": {
+    "message": "在网页提交"
+  },
+  "workspacePartial": {
+    "message": "有附件被跳过"
+  },
+  "workspaceUnknown": {
+    "message": "提交待确认"
+  },
+  "workspaceFailed": {
+    "message": "失败"
+  },
+  "workspaceLogin": {
+    "message": "请在原网页登录"
+  },
+  "workspaceLoginShort": {
+    "message": "需要登录"
+  },
+  "workspaceDraftConflict": {
+    "message": "请先处理网页里已有的草稿或附件"
+  },
+  "workspaceFileUnsupported": {
+    "message": "该网页不支持其中至少一个附件"
+  },
+  "workspacePageUnavailable": {
+    "message": "网页输入框或发送按钮不可用，请打开原网页或刷新。"
+  },
+  "workspaceUploadTimeout": {
+    "message": "网页未确认附件上传。"
+  },
+  "workspaceCheckBeforeRetry": {
+    "message": "请先在原会话核对是否已经发送。"
+  },
+  "workspaceNoTargets": {
+    "message": "选择发送窗口"
+  },
+  "workspaceTargetCount": {
+    "message": "$1 个窗口"
+  },
+  "workspaceSendCount": {
+    "message": "发送 · $1"
+  },
+  "workspaceFillOnly": {
+    "message": "仅填入"
+  },
+  "workspaceReadingFiles": {
+    "message": "正在读取附件…"
+  },
+  "workspaceTargetSummary": {
+    "message": "发送给 $1"
+  },
+  "workspaceCheckPanels": {
+    "message": "请查看各窗口状态。"
+  },
+  "workspaceAlreadySent": {
+    "message": "已发送到所选窗口。"
+  },
+  "workspaceWorking": {
+    "message": "处理中…"
+  },
+  "workspaceDeliveryComplete": {
+    "message": "已处理 $1 个窗口"
+  },
+  "workspaceAllFilled": {
+    "message": "已填入 $1 个窗口"
+  },
+  "workspaceRetryUnknown": {
+    "message": "核对后重试"
+  },
+  "workspaceConfirmRetry": {
+    "message": "已在原会话确认这次请求未发出吗？"
+  },
+  "workspacePrompt": {
+    "message": "输入生图或改图需求，可添加参考图…"
+  },
+  "workspaceContinueHere": {
+    "message": "续聊"
+  },
+  "workspaceChooseTarget": {
+    "message": "选择续聊窗口或发送目标"
+  },
+  "workspaceAllWindows": {
+    "message": "全部窗口"
+  },
+  "workspaceNativeMode": {
+    "message": "切换网页模式"
+  },
+  "workspaceModeLabel": {
+    "message": "模式"
+  },
+  "workspaceGeminiChat": {
+    "message": "对话"
+  },
+  "workspaceGeminiTask": {
+    "message": "任务"
+  },
+  "workspaceChatGPTChat": {
+    "message": "聊天"
+  },
+  "workspaceChatGPTWork": {
+    "message": "工作"
+  },
+  "workspaceModeUnavailable": {
+    "message": "当前网页未显示模式开关。"
+  },
+  "workspaceModeUnconfirmed": {
+    "message": "请在原网页核对模式或完成站点提示。"
+  },
+  "workspaceSubmissionRejected": {
+    "message": "原网页提示发送失败。"
+  },
+  "workspaceBatchMode": {
+    "message": "批量切换"
+  },
+  "workspaceBatchScope": {
+    "message": "对 $1 个已选窗口生效"
+  },
+  "workspaceBatchPartial": {
+    "message": "已确认 $1 个窗口的模式。请检查其余 $2 个窗口。"
+  },
+  "workspaceBatchDone": {
+    "message": "已确认 $1 个窗口的模式。"
+  },
+  "workspaceFreshChatPreparing": {
+    "message": "准备新对话"
+  },
+  "workspaceFreshChatCheck": {
+    "message": "请检查原网页，再点一次新建对话。"
+  },
+  "workspaceDraftUnverified": {
+    "message": "未能核对网页输入框中的内容。请检查草稿后重试。"
+  },
+  "workspaceSendControlUnavailable": {
+    "message": "提示词已填入。可用该窗口的发送箭头提交，或从通用面板重试。"
+  },
+  "workspaceNotSent": {
+    "message": "未发送"
+  },
+  "workspaceNewAll": {
+    "message": "全部新对话"
+  },
+  "workspaceLayout": {
+    "message": "布局"
+  },
+  "workspaceMoreTools": {
+    "message": "更多工具"
+  },
+  "workspaceTemporaryChat": {
+    "message": "临时对话"
+  },
+  "workspaceCollapseToolbar": {
+    "message": "收起工具栏"
+  },
+  "workspaceSettings": {
+    "message": "设置"
+  },
+  "workspaceSendWindows": {
+    "message": "发送窗口"
+  },
+  "workspaceSelectedWindowCount": {
+    "message": "已选 $1 个窗口，共 $2 个"
+  },
+  "workspaceNoWindows": {
+    "message": "新增一个 AI 窗口开始创作。"
+  },
+  "workspacePromptLabel": {
+    "message": "生图提示词"
+  },
+  "workspaceAddAttachments": {
+    "message": "添加附件"
+  },
+  "workspacePromptLibrary": {
+    "message": "提示词库"
+  },
+  "workspaceSend": {
+    "message": "发送"
+  },
+  "workspaceNewLine": {
+    "message": "换行"
+  },
+  "workspaceClearInputs": {
+    "message": "清空草稿和各窗口输入框"
+  },
+  "workspaceClosePreview": {
+    "message": "关闭预览"
+  },
+  "workspacePreviewAttachment": {
+    "message": "预览 $1"
+  },
+  "workspaceRetryFailed": {
+    "message": "重试失败窗口"
+  },
+  "workspaceRestoreDraft": {
+    "message": "取回草稿"
+  },
+  "workspaceRetryFailedCount": {
+    "message": "重试 $1 个失败窗口"
+  },
+  "workspaceFailedCount": {
+    "message": "失败 $1"
+  },
+  "workspaceUnconfirmedCount": {
+    "message": "待确认 $1"
+  },
+  "workspaceManualCount": {
+    "message": "需在网页处理 $1"
+  },
+  "workspaceStartingNewChats": {
+    "message": "正在新建对话…"
+  },
+  "workspaceInputsCleared": {
+    "message": "已清空输入"
+  },
+  "workspaceSwitchSite": {
+    "message": "切换站点"
+  },
+  "workspaceLoadingWindow": {
+    "message": "正在加载 $1…"
+  },
+  "workspaceWindowLoadFailed": {
+    "message": "无法加载 $1"
+  },
+  "workspaceFrameConnectionFailed": {
+    "message": "工作台暂时无法连接 $1"
+  },
+  "workspaceFrameRecovery": {
+    "message": "可以重新加载此窗口，或打开原网页检查加载和登录状态。"
+  },
+  "workspaceFrameUnavailableShort": {
+    "message": "网页未连接"
+  },
+  "workspaceReloadWindow": {
+    "message": "重新加载此窗口"
+  },
+  "workspaceOpenOriginalPage": {
+    "message": "打开原网页"
+  },
+  "workspaceFreshChatUnavailable": {
+    "message": "新对话未就绪"
+  },
+  "workspaceFreshChatExisting": {
+    "message": "原网页回到了已有对话。请再点一次新建对话。"
+  },
+  "workspaceAttachmentPendingShort": {
+    "message": "附件待确认"
+  },
+  "workspaceAttachmentPending": {
+    "message": "网页尚未确认附件。如果缩略图一直没有出现，请刷新这个窗口后再试。"
+  },
+  "workspaceAttachmentConflictShort": {
+    "message": "检查附件"
+  },
+  "workspaceAttachmentConflict": {
+    "message": "当前网页的附件与工作台不一致。请移除多余的预览后重试这个窗口。"
+  },
+  "workspacePromptUnconfirmedShort": {
+    "message": "核对提示词"
+  },
+  "workspacePromptUnconfirmed": {
+    "message": "网页已出现新消息，但尚未确认完整提示词。请在原对话中核对后再操作。"
+  },
+  "workspaceContinueInWorkbench": {
+    "message": "在此续聊"
+  },
+  "workspaceOpenInTab": {
+    "message": "原网页打开"
+  },
+  "workspaceRetrySingle": {
+    "message": "重试"
+  },
+  "workspaceResendSingle": {
+    "message": "重发"
+  },
+  "workspaceCancelSend": {
+    "message": "取消"
+  },
+  "workspaceSendCancelled": {
+    "message": "已取消发送"
+  },
+  "workspaceReuseLast": {
+    "message": "复用上次"
+  },
+  "workspaceSoloBanner": {
+    "message": "单窗续聊：$1"
+  },
+  "workspaceRestoreAll": {
+    "message": "恢复全选"
+  },
+  "workspaceDuplicateWindow": {
+    "message": "再开一个同站点窗口"
+  },
+  "workspacePanelMore": {
+    "message": "更多窗口操作"
+  },
+  "workspacePresetsHeading": {
+    "message": "常用双端组合"
+  },
+  "workspacePresetDual": {
+    "message": "双端对比 · 1 GPT + 1 Gemini"
+  },
+  "workspacePresetTriple": {
+    "message": "三窗对比 · 2 GPT + 1 Gemini"
+  },
+  "workspacePresetQuad": {
+    "message": "四窗对比 · 2 GPT + 2 Gemini"
+  },
+  "workspaceDropHint": {
+    "message": "松开以添加参考图或文档"
+  },
+  "workspaceRefTag": {
+    "message": "图$1"
+  },
+  "workspaceSoloPrompt": {
+    "message": "正在向 $1 续聊…（再点「续聊」或按 Alt+0 恢复群发）"
+  },
+  "workspaceToggleAllTitle": {
+    "message": "点击切换全选"
+  },
+  "workspaceGeminiAccountLabel": {
+    "message": "Google 账号"
+  },
+  "workspaceLoadingSlowHint": {
+    "message": "加载较慢？可直接打开原网页检查登录状态"
+  },
+  "workspaceCompareOutputs": {
+    "message": "对比图"
+  },
+  "workspaceCompareOutputsTitle": {
+    "message": "并排大图对比各窗口成品图（支持同步 2.2x 放大查细节）"
+  },
+  "workspaceDirectorToggle": {
+    "message": "导演参数"
+  },
+  "workspaceDirectorToggleTitle": {
+    "message": "展开画幅构图、光影氛围与防崩约束快捷选项"
+  },
+  "workspaceOptimizePrompt": {
+    "message": "优化提示词"
+  },
+  "workspaceOptimizePromptTitle": {
+    "message": "调用 DeepSeek 或本地规则优化生图提示词（Alt+O）"
+  },
+  "workspaceUseAsRef": {
+    "message": "设为参考图"
+  },
+  "workspaceUseAsRefDone": {
+    "message": "已加入参考图 ✓"
+  },
+  "workspaceAddedRefFromPanel": {
+    "message": "已将 $1 成品图加入参考图栏"
+  },
+  "workspaceRefEditBtn": {
+    "message": "标注 / 垫画幅"
+  },
+  "workspaceRefRoleMenuTitle": {
+    "message": "设置参考图角色"
+  },
+  "workspaceVariantsSent": {
+    "message": "已分窗并发发送 $1 套优化方案"
+  },
+  "workspaceTabAutocomplete": {
+    "message": "Tab AI 优化"
+  },
+  "workspaceTabAutocompleteTitle": {
+    "message": "输入大白话需求停顿后，AI 实时生成完整优化提示词预览，按 Tab 一键替换（点击可开关）"
+  },
+  "workspaceTabAccept": {
+    "message": "采纳替换"
+  },
+  "workspaceBigScreenShort": {
+    "message": "大屏"
+  },
+  "workspaceBigScreen": {
+    "message": "大屏查看"
+  },
+  "workspaceBigScreenTitle": {
+    "message": "将此窗口全屏放大，方便看清图片细节与原生改图"
+  },
+  "workspaceZoomImage": {
+    "message": "放大看图"
+  },
+  "workspaceExpandGptEdit": {
+    "message": "大屏改图"
+  },
+  "workspaceExpandImage": {
+    "message": "大屏查看"
+  },
+  "workspaceExitBigScreen": {
+    "message": "返回分屏"
+  },
+  "workspaceFocusBadge": {
+    "message": "大屏模式"
+  },
+  "workspaceFocusSoloOnly": {
+    "message": "仅发此窗"
+  },
+  "workspaceFocusSoloActive": {
+    "message": "仅发此窗 ✓"
+  },
+  "workspaceFocusHideComposer": {
+    "message": "隐藏输入栏"
+  },
+  "workspaceShowComposer": {
+    "message": "展开底部输入栏"
+  },
+  "workspaceStageCompose": {
+    "message": "专注输入"
+  },
+  "workspaceStageComposeTitle": {
+    "message": "折叠上方生图窗口，专注写提示词与优化 (Alt+I)"
+  },
+  "workspaceStageBalanced": {
+    "message": "兼顾"
+  },
+  "workspaceStageBalancedTitle": {
+    "message": "上下分屏兼顾输入与看图"
+  },
+  "workspaceStageReview": {
+    "message": "专注看图"
+  },
+  "workspaceStageReviewTitle": {
+    "message": "折叠底部输入栏，全高检视生图效果 (Alt+V)"
+  },
+  "workspaceAutoStage": {
+    "message": "自适应空间流转"
+  },
+  "workspaceAutoStageShort": {
+    "message": "自适应流转"
+  },
+  "workspaceAutoStageTitle": {
+    "message": "开启后：点「优化提示词」自动放大输入区，点「发送」自动折叠输入区专注看图"
+  },
+  "workspaceComposeBadge": {
+    "message": "创作输入区"
+  },
+  "workspaceShowOutputs": {
+    "message": "展开上方看图"
+  },
+  "workspaceReviewDockPlaceholder": {
+    "message": "继续输入下一轮需求，或拖入参考图…"
+  },
+  "workspaceReviewDockTitle": {
+    "message": "点击展开输入框，继续输入下一轮生图需求"
+  },
+  "workspaceExpandCompose": {
+    "message": "放大输入"
+  },
+  "workspaceCollapseCompose": {
+    "message": "收起放大"
+  },
+  "workspaceExpandComposer": {
+    "message": "展开输入"
+  },
+  "appBrandSubtitle": {
+    "message": "棱镜画坊 · AI STUDIO"
+  }
+}

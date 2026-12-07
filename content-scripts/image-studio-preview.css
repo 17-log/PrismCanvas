@@ -1,0 +1,97 @@
+div[data-prismcanvas-image-studio-bar] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block: 7px 4px;
+  max-width: 100%;
+}
+
+button[data-prismcanvas-image-studio-zoom],
+button[data-prismcanvas-image-studio-expand],
+button[data-prismcanvas-image-studio-continue],
+button[data-prismcanvas-image-studio-use-ref],
+button[data-prismcanvas-image-studio-open] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-height: 33px;
+  padding: 0.32rem 0.82rem;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border-radius: 999px;
+  background: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+  color: CanvasText;
+  font: 650 0.86rem/1.25 "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+button[data-prismcanvas-image-studio-zoom] {
+  border-color: color-mix(in srgb, #0ea5e9 62%, CanvasText 12%);
+  background: color-mix(in srgb, #0ea5e9 18%, Canvas);
+  font-weight: 700;
+}
+
+button[data-prismcanvas-image-studio-expand] {
+  border-color: color-mix(in srgb, #10b981 58%, CanvasText 12%);
+  background: color-mix(in srgb, #10b981 16%, Canvas);
+  font-weight: 650;
+}
+
+button[data-prismcanvas-image-studio-continue] {
+  border-color: color-mix(in srgb, #38bdf8 48%, CanvasText 16%);
+  background: color-mix(in srgb, #38bdf8 11%, Canvas);
+}
+
+button[data-prismcanvas-image-studio-use-ref] {
+  border-color: color-mix(in srgb, #6366f1 55%, CanvasText 14%);
+  background: color-mix(in srgb, #6366f1 14%, Canvas);
+}
+
+button[data-prismcanvas-image-studio-use-ref][data-state="done"] {
+  border-color: color-mix(in srgb, #10b981 62%, CanvasText 12%);
+  background: color-mix(in srgb, #10b981 20%, Canvas);
+}
+
+button[data-prismcanvas-image-studio-open]::after {
+  content: '↗' / '';
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+button[data-prismcanvas-image-studio-zoom]:hover,
+button[data-prismcanvas-image-studio-expand]:hover,
+button[data-prismcanvas-image-studio-continue]:hover,
+button[data-prismcanvas-image-studio-use-ref]:hover,
+button[data-prismcanvas-image-studio-open]:hover {
+  border-color: color-mix(in srgb, #0ea5e9 75%, CanvasText 15%);
+  background: color-mix(in srgb, #0ea5e9 24%, Canvas);
+}
+
+button[data-prismcanvas-image-studio-zoom]:active,
+button[data-prismcanvas-image-studio-expand]:active,
+button[data-prismcanvas-image-studio-continue]:active,
+button[data-prismcanvas-image-studio-use-ref]:active,
+button[data-prismcanvas-image-studio-open]:active {
+  transform: scale(0.97);
+}
+
+button[data-prismcanvas-image-studio-zoom]:focus-visible,
+button[data-prismcanvas-image-studio-expand]:focus-visible,
+button[data-prismcanvas-image-studio-continue]:focus-visible,
+button[data-prismcanvas-image-studio-use-ref]:focus-visible,
+button[data-prismcanvas-image-studio-open]:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+}
+
+button[data-prismcanvas-image-studio-zoom][hidden],
+button[data-prismcanvas-image-studio-expand][hidden],
+button[data-prismcanvas-image-studio-continue][hidden],
+button[data-prismcanvas-image-studio-use-ref][hidden],
+button[data-prismcanvas-image-studio-open][hidden] {
+  display: none;
+}

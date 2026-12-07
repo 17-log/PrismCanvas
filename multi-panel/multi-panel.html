@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title data-i18n="extensionName">PrismCanvas</title>
+  <link rel="icon" type="image/png" href="../icons/icon-32.png">
+  <link rel="stylesheet" href="multi-panel.css">
+
+  <!-- Material Symbols font, bundled so icons never depend on Google Fonts -->
+  <link rel="stylesheet" href="../libs/material-symbols/material-symbols-outlined.css">
+
+  <!-- DNS prefetch and preconnect for faster loading -->
+  <link rel="dns-prefetch" href="https://chatgpt.com">
+  <link rel="dns-prefetch" href="https://claude.ai">
+  <link rel="dns-prefetch" href="https://gemini.google.com">
+  <link rel="dns-prefetch" href="https://grok.com">
+  <link rel="dns-prefetch" href="https://chat.deepseek.com">
+  <link rel="dns-prefetch" href="https://www.doubao.com">
+
+  <link rel="preconnect" href="https://chatgpt.com">
+  <link rel="preconnect" href="https://claude.ai">
+  <link rel="preconnect" href="https://gemini.google.com">
+  <link rel="preconnect" href="https://grok.com">
+  <link rel="preconnect" href="https://chat.deepseek.com">
+  <link rel="preconnect" href="https://www.doubao.com">
+</head>
+<body data-theme="auto" data-workspace-stage="balanced">
+  <div id="app">
+    <header id="toolbar">
+      <div class="toolbar-main">
+        <div class="toolbar-left">
+          <img class="app-logo" src="../icons/icon-128.png" width="30" height="30" alt="">
+          <div class="app-brand-copy">
+            <h1 class="app-title">PrismCanvas</h1>
+            <span class="app-subtitle" data-i18n="appBrandSubtitle">棱镜画坊 · AI STUDIO</span>
+          </div>
+        </div>
+
+        <div class="toolbar-center" role="group" data-i18n-aria="workspaceSendWindows">
+          <button id="workspace-window-count" type="button" class="workspace-count-pill" hidden
+            data-i18n-title="workspaceToggleAllTitle" title="Toggle select all"></button>
+          <div id="panel-selectors"></div>
+          <button id="workspace-batch-mode-btn" type="button" class="workspace-menu-toggle"
+            popovertarget="workspace-batch-mode-menu" data-i18n-title="workspaceBatchMode" hidden disabled>
+            <span data-i18n="workspaceBatchMode">Batch mode</span>
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+          </button>
+          <div id="workspace-batch-mode-menu" class="workspace-popover" popover>
+            <p id="workspace-batch-scope" class="workspace-popover-summary"></p>
+            <button type="button" class="workspace-batch-choice" data-mode="chat"></button>
+            <button type="button" class="workspace-batch-choice" data-mode="alternate"></button>
+          </div>
+        </div>
+
+        <div class="toolbar-right">
+          <div id="workspace-stage-switcher" class="workspace-stage-switcher" role="tablist" aria-label="工作区空间模式">
+            <button type="button" class="workspace-stage-btn" data-stage="compose" role="tab" aria-selected="false"
+              data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，专注写提示词与优化 (Alt+I)">
+              <span data-i18n="workspaceStageCompose">专注输入</span>
+            </button>
+            <button type="button" class="workspace-stage-btn" data-stage="balanced" role="tab" aria-selected="true"
+              data-i18n-title="workspaceStageBalancedTitle" title="上下分屏兼顾输入与看图">
+              <span data-i18n="workspaceStageBalanced">兼顾</span>
+            </button>
+            <button type="button" class="workspace-stage-btn" data-stage="review" role="tab" aria-selected="false"
+              data-i18n-title="workspaceStageReviewTitle" title="折叠底部输入栏，全高检视生图效果 (Alt+V)">
+              <span data-i18n="workspaceStageReview">专注看图</span>
+            </button>
+          </div>
+          <button id="workspace-compare-btn" type="button" class="toolbar-btn workspace-action"
+            data-i18n-title="workspaceCompareOutputsTitle" data-i18n-aria="workspaceCompareOutputsTitle" title="Compare generated images">
+            <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            <span class="btn-text" data-i18n="workspaceCompareOutputs">Compare</span>
+          </button>
+          <button id="new-chat-btn" type="button" class="toolbar-btn workspace-action"
+            data-i18n-title="workspaceNewAll" data-i18n-aria="workspaceNewAll" title="New chats for all windows">
+            <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
+            <span class="btn-text" data-i18n="workspaceNewAll">New chats</span>
+          </button>
+          <button id="layout-btn" type="button" class="toolbar-btn workspace-action"
+            data-i18n-title="workspaceLayout" data-i18n-aria="workspaceLayout" title="Layout">
+            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+            <span class="btn-text" data-i18n="workspaceLayout">Layout</span>
+          </button>
+          <button id="add-panel-btn" type="button" class="toolbar-btn workspace-action workspace-add-btn"
+            data-i18n-title="workspaceAddWindow" data-i18n-aria="workspaceAddWindow" title="Add window">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span class="btn-text" data-i18n="workspaceAddWindow">Add window</span>
+          </button>
+          <button id="workspace-tools-btn" type="button" class="toolbar-btn workspace-action"
+            popovertarget="workspace-tools-menu" data-i18n-title="workspaceMoreTools" data-i18n-aria="workspaceMoreTools" title="More tools">
+            <span class="workspace-more-icon" aria-hidden="true">···</span>
+          </button>
+          <div id="workspace-tools-menu" class="workspace-popover" popover>
+            <button id="share-snapshot-btn" type="button" class="toolbar-btn workspace-tool-item" data-i18n-title="shareButtonTitle">
+              <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+              <span class="btn-text" data-i18n="shareButtonText">Share</span>
+            </button>
+            <button id="toggle-open-mode-btn" type="button" class="toolbar-btn workspace-tool-item" title="Switch window mode">
+              <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+              <span class="btn-text">Mode</span>
+            </button>
+            <button id="workspace-auto-stage-menu-btn" type="button" class="toolbar-btn workspace-tool-item" aria-pressed="true"
+              data-i18n-title="workspaceAutoStageTitle" title="优化词时自动放大输入区，发送后自动折叠看图">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <span class="btn-text" data-i18n="workspaceAutoStage">自适应空间流转</span>
+            </button>
+            <button id="temporary-chat-btn" type="button" class="toolbar-btn workspace-tool-item" aria-pressed="false"
+              data-i18n-title="workspaceTemporaryChat" data-i18n-aria="workspaceTemporaryChat">
+              <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+              <span class="btn-text" data-i18n="workspaceTemporaryChat">Temporary chat</span>
+            </button>
+            <button id="toggle-toolbar-btn" type="button" class="toolbar-btn workspace-tool-item" data-i18n-title="workspaceCollapseToolbar">
+              <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
+              <span class="btn-text" data-i18n="workspaceCollapseToolbar">Collapse toolbar</span>
+            </button>
+            <button id="settings-btn" type="button" class="toolbar-btn workspace-tool-item" data-i18n-title="workspaceSettings">
+              <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+              <span class="btn-text" data-i18n="workspaceSettings">Settings</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toolbar Expand Bar (shown when toolbar is collapsed) -->
+    <div id="toolbar-expand-bar" class="hidden">
+      <button id="expand-toolbar-btn" title="Expand Toolbar">
+        <span class="material-symbols-outlined">expand_more</span>
+      </button>
+    </div>
+
+    <!-- Top Peek Bar (shown in Compose Focus stage while AI output panes stay live & tucked above) -->
+    <div id="workspace-stage-peek-top" class="workspace-stage-peek-top" hidden>
+      <div class="workspace-peek-left">
+        <span class="workspace-peek-badge" data-i18n="workspaceComposeBadge">创作输入区</span>
+        <div id="workspace-peek-panels" class="workspace-peek-panels"></div>
+      </div>
+      <div class="workspace-peek-right">
+        <button type="button" id="workspace-auto-stage-pill" class="workspace-peek-auto-btn" aria-pressed="true"
+          data-i18n-title="workspaceAutoStageTitle" title="开启后：点「优化提示词」自动放大输入区，点「发送」自动折叠专注看图">
+          <span class="workspace-tab-dot" aria-hidden="true"></span>
+          <span data-i18n="workspaceAutoStageShort">自适应流转</span>
+        </button>
+        <button type="button" id="workspace-peek-expand-outputs" class="workspace-peek-expand-btn">
+          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+          <span data-i18n="workspaceShowOutputs">展开上方看图</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-Window Big-Screen Focus Ribbon (shown when a pane is expanded to big screen) -->
+    <div id="workspace-focus-bar" class="workspace-focus-bar" hidden>
+      <div class="workspace-focus-left">
+        <span class="workspace-focus-badge" data-i18n="workspaceFocusBadge">大屏模式</span>
+        <div id="workspace-focus-tabs" class="workspace-focus-tabs" role="tablist" aria-label="切换大屏窗口"></div>
+      </div>
+      <div class="workspace-focus-right">
+        <button type="button" id="workspace-focus-solo-btn" class="workspace-focus-btn" aria-pressed="false"
+          data-i18n="workspaceFocusSoloOnly">仅发此窗</button>
+        <button type="button" id="workspace-focus-composer-btn" class="workspace-focus-btn" aria-pressed="false"
+          data-i18n="workspaceFocusHideComposer">隐藏输入栏</button>
+        <button type="button" id="workspace-focus-exit-btn" class="workspace-focus-btn workspace-focus-exit">
+          <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+          <span data-i18n="workspaceExitBigScreen">返回分屏</span>
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+    </div>
+
+    <main id="main-content">
+      <div id="panel-grid" class="layout-1x2"></div>
+      <section id="workspace-empty" class="workspace-empty" hidden>
+        <p data-i18n="workspaceNoWindows">Add an AI window to start.</p>
+        <button type="button" id="workspace-empty-add" class="workspace-action workspace-add-btn">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span data-i18n="workspaceAddWindow">Add window</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Horizontal Drag Splitter between Multi-Panel Grid and Composer (mirrors column panel-resize) -->
+    <div id="workspace-composer-splitter" class="workspace-composer-splitter" role="separator"
+      aria-orientation="horizontal" tabindex="0"
+      title="上下拖拽自由拉伸输入区高度（双击恢复默认比例）"
+      aria-label="上下拖拽自由拉伸输入区高度">
+      <span class="workspace-composer-splitter-grip" aria-hidden="true"></span>
+    </div>
+
+    <footer id="input-bar">
+      <div class="input-container">
+        <div class="workspace-drop-overlay" aria-hidden="true">
+          <span class="material-symbols-outlined">attach_file</span>
+          <span data-i18n="workspaceDropHint">Drop reference images or files</span>
+        </div>
+        <div id="workspace-solo-bar" class="workspace-solo-bar" hidden>
+          <span class="workspace-solo-dot" aria-hidden="true"></span>
+          <span id="workspace-solo-text"></span>
+          <div class="workspace-solo-actions">
+            <button type="button" id="workspace-solo-expand" class="workspace-solo-expand" data-i18n="workspaceBigScreen">大屏查看</button>
+            <button type="button" id="workspace-solo-reset" class="workspace-solo-reset" data-i18n="workspaceRestoreAll">Select all</button>
+          </div>
+        </div>
+
+        <!-- Built-in Prompt Optimizer Panel (DeepSeek + Local Fallback + A/B/C Variants) -->
+        <section id="workspace-optimizer-panel" class="workspace-optimizer-panel" hidden aria-label="提示词优化器">
+          <div class="optimizer-header">
+            <div class="optimizer-header-left">
+              <span class="material-symbols-outlined optimizer-spark" aria-hidden="true">auto_awesome</span>
+              <span class="optimizer-title">视觉生图提示词优化</span>
+              <div class="optimizer-mode-tabs" role="tablist">
+                <button type="button" class="optimizer-tab" data-opt-mode="single" aria-selected="true">单条精修</button>
+                <button type="button" class="optimizer-tab" data-opt-mode="variants" aria-selected="false">3方案 A/B/C</button>
+              </div>
+              <div class="optimizer-lang-tabs" role="group" aria-label="输出语言">
+                <button type="button" class="optimizer-lang-btn" data-opt-lang="zh" aria-pressed="true">中文</button>
+                <button type="button" class="optimizer-lang-btn" data-opt-lang="en" aria-pressed="false">EN</button>
+              </div>
+            </div>
+            <div class="optimizer-header-right">
+              <span id="optimizer-engine-badge" class="optimizer-engine-badge">本地结构化</span>
+              <button type="button" id="optimizer-config-toggle" class="optimizer-mini-btn" aria-expanded="false" title="配置 AI 优化接口（DeepSeek / OpenAI 兼容中转站）">
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                <span>AI 接口配置</span>
+              </button>
+              <button type="button" id="optimizer-run-btn" class="optimizer-mini-btn optimizer-run-btn">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+                <span>重新生成</span>
+              </button>
+              <button type="button" id="optimizer-close-btn" class="optimizer-icon-btn" aria-label="关闭优化面板">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="optimizer-config-drawer" class="optimizer-config-drawer" hidden>
+            <div class="optimizer-config-grid">
+              <label class="optimizer-field">
+                <span>DeepSeek API Key（仅存本机）</span>
+                <div class="optimizer-key-wrap">
+                  <input type="password" id="optimizer-api-key" placeholder="sk-xxxxxxxxxxxxxxxx（留空则使用本地零费用结构化优化）" autocomplete="off">
+                  <button type="button" id="optimizer-key-reveal" class="optimizer-icon-btn" title="显示/隐藏 Key">
+                    <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+              </label>
+              <label class="optimizer-field">
+                <span>模型</span>
+                <select id="optimizer-model-select">
+                  <option value="gemini-3-flash-preview">gemini-3-flash-preview (最新 Gemini 3 Flash · 推荐)</option>
+                  <option value="gemini-2.5-flash">gemini-2.5-flash (Gemini 2.5 Flash · 稳定极速)</option>
+                  <option value="gemini-flash-latest">gemini-flash-latest (官方最新别名)</option>
+                  <option value="deepseek-chat">deepseek-chat (DeepSeek V3)</option>
+                  <option value="gpt-4o-mini">gpt-4o-mini</option>
+                  <option value="__custom__">自定义模型名…</option>
+                </select>
+                <input type="text" id="optimizer-model-custom" placeholder="输入自定义模型名" hidden>
+              </label>
+              <label class="optimizer-field">
+                <span>API 地址（支持 Gemini 官方 / OpenRouter / OpenAI 兼容中转）</span>
+                <input type="url" id="optimizer-endpoint" value="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions">
+              </label>
+            </div>
+            <div class="optimizer-config-footer">
+              <span class="optimizer-config-hint">Key 仅保存在当前浏览器本地存储，不会上传到任何第三方服务器。</span>
+              <div class="optimizer-config-actions">
+                <button type="button" id="optimizer-reset-deepseek" class="optimizer-mini-btn">恢复 Flash 默认</button>
+                <button type="button" id="optimizer-save-config" class="optimizer-primary-btn">保存并立即优化</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="optimizer-warning" class="optimizer-warning" hidden></div>
+          <div id="optimizer-loading" class="optimizer-loading" hidden>
+            <span class="optimizer-spinner" aria-hidden="true"></span>
+            <span id="optimizer-loading-text">正在调用最新 Flash 模型智能优化提示词…</span>
+          </div>
+          <div id="optimizer-error" class="optimizer-error" hidden></div>
+
+          <div id="optimizer-single-view" class="optimizer-single-view" hidden>
+            <div id="optimizer-checklist" class="optimizer-checklist"></div>
+            <textarea id="optimizer-result-text" class="optimizer-result-text" rows="4"></textarea>
+            <div class="optimizer-actions-bar">
+              <span id="optimizer-source-note" class="optimizer-source-note"></span>
+              <div class="optimizer-actions-right">
+                <button type="button" id="optimizer-apply-btn" class="optimizer-mini-btn">采纳到输入框</button>
+                <button type="button" id="optimizer-apply-send-btn" class="optimizer-primary-btn">采纳并发送</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="optimizer-variants-view" class="optimizer-variants-view" hidden>
+            <div id="optimizer-variants-grid" class="optimizer-variants-grid"></div>
+            <div class="optimizer-actions-bar">
+              <span id="optimizer-variants-hint" class="optimizer-source-note">可将 3 套差异方向一键分发给已选窗口同时盲测</span>
+              <div class="optimizer-actions-right">
+                <button type="button" id="optimizer-send-variants-btn" class="optimizer-primary-btn">A/B/C 分窗并发测试</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Collapsible Visual Director Chips Bar -->
+        <div id="workspace-director-bar" class="workspace-director-bar" hidden>
+          <div id="workspace-director-groups" class="workspace-director-groups"></div>
+          <div id="director-custom-form" class="director-custom-form" hidden>
+            <select id="director-custom-group" class="director-custom-select" aria-label="所属分组">
+              <option value="custom">自定义项（可多选）</option>
+              <option value="frame">归入：画幅构图</option>
+              <option value="lighting">归入：光影氛围</option>
+              <option value="guard">归入：防崩约束</option>
+            </select>
+            <input type="text" id="director-custom-label" class="director-custom-input director-custom-label-input" maxlength="24" placeholder="参数名（如：85mm微距 / 亚马逊白底）">
+            <input type="text" id="director-custom-prompt" class="director-custom-input director-custom-prompt-input" maxlength="280" placeholder="生效提示词（选填，留空则直接按参数名注入）">
+            <button type="button" id="director-custom-save" class="optimizer-primary-btn">添加并启用</button>
+            <button type="button" id="director-custom-cancel" class="optimizer-mini-btn">取消</button>
+          </div>
+          <div class="workspace-director-footer">
+            <span class="workspace-director-tip">选中参数会在「优化提示词」或直接发送时自动生效</span>
+            <div class="workspace-director-footer-actions">
+              <button type="button" id="director-add-custom-btn" class="workspace-director-add-btn">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                <span>自定义参数</span>
+              </button>
+              <button type="button" id="workspace-director-clear" class="workspace-director-clear">清空选中</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="workspace-modifier-hint" class="workspace-modifier-hint" hidden>
+          <span id="workspace-modifier-summary"></span>
+          <button type="button" id="workspace-modifier-clear" class="workspace-modifier-clear">清除</button>
+        </div>
+
+        <div class="input-wrapper">
+          <div id="image-preview-container" class="image-preview-container"></div>
+          <div class="workspace-prompt-stage">
+            <div id="workspace-prompt-ghost" class="workspace-prompt-ghost" aria-hidden="true" hidden><span class="ghost-prefix"></span><span class="ghost-suffix"></span><span class="ghost-kbd" hidden>Tab</span></div>
+            <textarea id="unified-input" rows="1" data-i18n-aria="workspacePromptLabel"
+              placeholder="Enter a prompt or add reference images…"></textarea>
+          </div>
+          <div id="workspace-realtime-opt-card" class="workspace-realtime-opt-card" hidden>
+            <div class="workspace-realtime-opt-head">
+              <div class="workspace-realtime-opt-meta">
+                <span id="workspace-realtime-opt-spinner" class="optimizer-spinner workspace-realtime-spinner" hidden aria-hidden="true"></span>
+                <span id="workspace-realtime-opt-spark" class="material-symbols-outlined workspace-realtime-opt-spark" aria-hidden="true">auto_awesome</span>
+                <span id="workspace-realtime-opt-badge" class="workspace-realtime-opt-badge">AI 实时优化预览</span>
+                <button type="button" id="workspace-realtime-config-link" class="workspace-realtime-config-link" hidden>点此配 Key 开启 AI 大模型实时优化</button>
+              </div>
+              <div id="workspace-realtime-opt-actions" class="workspace-realtime-opt-actions">
+                <button type="button" id="workspace-realtime-accept" class="workspace-realtime-accept">
+                  <kbd>Tab</kbd>
+                  <span>一键替换输入框</span>
+                </button>
+                <button type="button" id="workspace-realtime-dismiss" class="workspace-realtime-dismiss" title="忽略本次建议 (Esc)" aria-label="忽略">
+                  <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div id="workspace-realtime-opt-body" class="workspace-realtime-opt-body" title="点击或按 Tab 键将输入框替换为该优化提示词"></div>
+          </div>
+          <div id="workspace-realtime-undo-bar" class="workspace-realtime-undo-bar" hidden>
+            <span id="workspace-realtime-undo-text" class="workspace-realtime-undo-text">✓ 已按 AI 优化提示词替换原句</span>
+            <button type="button" id="workspace-realtime-undo-btn" class="workspace-realtime-undo-btn">撤回原句</button>
+          </div>
+        </div>
+        <div class="workspace-composer-toolbar">
+          <button type="button" id="workspace-review-dock-trigger" class="workspace-review-dock-trigger"
+            data-i18n-title="workspaceReviewDockTitle" title="点击展开输入框，继续输入下一轮生图需求">
+            <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+            <span id="workspace-review-dock-text" class="workspace-review-dock-text" data-i18n="workspaceReviewDockPlaceholder">继续输入下一轮需求，或拖入参考图…</span>
+            <span id="workspace-review-dock-meta" class="workspace-review-dock-meta" hidden></span>
+          </button>
+          <div class="workspace-composer-tools">
+            <button id="image-upload-btn" type="button" class="input-btn" data-i18n-title="btnAttachFilesTitle" data-i18n-aria="btnAttachFilesTitle">
+              <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+              <span class="btn-text" data-i18n="workspaceAddAttachments">Attach</span>
+            </button>
+            <input type="file" id="image-file-input" accept="image/*,.pdf,.docx,.txt,.md,.markdown,.csv,.json,.yaml,.yml,.xml,.tsv,.log" multiple hidden>
+            <button id="workspace-director-btn" type="button" class="input-btn workspace-director-toggle" aria-expanded="false"
+              data-i18n-title="workspaceDirectorToggleTitle" data-i18n-aria="workspaceDirectorToggleTitle">
+              <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+              <span class="btn-text" data-i18n="workspaceDirectorToggle">Director</span>
+              <span id="workspace-director-badge" class="workspace-director-badge" hidden></span>
+            </button>
+            <button id="workspace-optimize-btn" type="button" class="input-btn workspace-optimize-trigger"
+              data-i18n-title="workspaceOptimizePromptTitle" data-i18n-aria="workspaceOptimizePromptTitle">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <span class="btn-text" data-i18n="workspaceOptimizePrompt">Optimize</span>
+            </button>
+            <div class="workspace-tab-ai-group" role="group" aria-label="Tab AI 实时优化与接口设置">
+              <button id="workspace-tab-autocomplete-toggle" type="button" class="input-btn workspace-tab-toggle" aria-pressed="true"
+                data-i18n-title="workspaceTabAutocompleteTitle" data-i18n-aria="workspaceTabAutocompleteTitle"
+                title="输入需求停顿后，AI 自动实时生成完整优化提示词，按 Tab 一键替换">
+                <span class="workspace-tab-dot" aria-hidden="true"></span>
+                <span id="workspace-tab-toggle-label" class="btn-text" data-i18n="workspaceTabAutocomplete">Tab AI 优化</span>
+              </button>
+              <button id="workspace-tab-ai-config-btn" type="button" class="input-btn workspace-tab-config-btn"
+                title="一键配置 AI 接口（支持 DeepSeek / 任意 OpenAI 兼容中转站 / 自动复用插件自定义 API Key）"
+                aria-label="配置 AI 实时优化接口">
+                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                <span id="workspace-tab-ai-state" class="workspace-tab-ai-state">配Key</span>
+              </button>
+            </div>
+            <button id="prompt-library-btn" type="button" class="input-btn" data-i18n-title="workspacePromptLibrary" data-i18n-aria="workspacePromptLibrary">
+              <span class="material-symbols-outlined" aria-hidden="true">star</span>
+              <span class="btn-text" data-i18n="workspacePromptLibrary">Prompts</span>
+            </button>
+            <button id="workspace-composer-size-btn" type="button" class="input-btn workspace-composer-size-btn"
+              data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，放大创作输入区 (Alt+I)">
+              <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
+              <span class="btn-text" data-i18n="workspaceExpandCompose">放大输入</span>
+            </button>
+          </div>
+          <div class="workspace-composer-feedback">
+            <span id="send-status" class="send-status" role="status"></span>
+            <div id="workspace-autocomplete-pill" class="workspace-autocomplete-pill" hidden>
+              <span id="workspace-autocomplete-engine" class="workspace-autocomplete-engine"></span>
+              <button type="button" id="workspace-autocomplete-accept" class="workspace-autocomplete-accept">
+                <kbd>Tab</kbd> <span data-i18n="workspaceTabAccept">采纳补全</span>
+              </button>
+              <button type="button" id="workspace-autocomplete-dismiss" class="workspace-autocomplete-dismiss" title="忽略 (Esc)" aria-label="忽略">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <button type="button" id="workspace-cancel-send" class="workspace-feedback-action workspace-cancel-btn" hidden>
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              <span data-i18n="workspaceCancelSend">Cancel</span>
+            </button>
+            <button type="button" id="workspace-retry-failed" class="workspace-feedback-action workspace-retry-btn" hidden>
+              <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+              <span data-i18n="workspaceRetryFailed">Retry failed</span>
+            </button>
+            <button type="button" id="workspace-restore-draft" class="workspace-feedback-action" hidden>
+              <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+              <span data-i18n="workspaceReuseLast">Reuse last</span>
+            </button>
+            <span class="workspace-shortcuts" aria-hidden="true">
+              <kbd>Enter</kbd> <span data-i18n="workspaceSend">Send</span>
+              <kbd>Shift+Enter</kbd> <span data-i18n="workspaceNewLine">New line</span>
+            </span>
+          </div>
+          <div id="workspace-review-dock-actions" class="workspace-review-dock-actions">
+            <button type="button" id="workspace-review-compose-btn" class="workspace-review-dock-btn workspace-review-dock-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              <span data-i18n="workspaceStageCompose">专注输入</span>
+            </button>
+            <button type="button" id="workspace-review-expand-btn" class="workspace-review-dock-btn">
+              <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
+              <span data-i18n="workspaceExpandComposer">展开输入</span>
+            </button>
+          </div>
+          <div class="input-actions">
+            <button id="workspace-target-toggle" type="button" class="workspace-menu-toggle"
+              popovertarget="workspace-target-menu">
+              <span id="workspace-target-label"></span>
+              <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="workspace-target-menu" class="workspace-popover" popover>
+              <label class="workspace-target-row workspace-target-all">
+                <input id="workspace-target-all" type="checkbox">
+                <span data-i18n="workspaceAllWindows">All windows</span>
+              </label>
+              <div id="workspace-target-options" class="workspace-target-options"></div>
+            </div>
+            <button id="clear-all-btn" type="button" class="clear-btn" data-i18n-title="workspaceClearInputs" data-i18n-aria="workspaceClearInputs">
+              <span class="material-symbols-outlined" aria-hidden="true">backspace</span>
+            </button>
+            <button id="fill-input-btn" type="button" class="fill-btn">
+              <span class="material-symbols-outlined" aria-hidden="true">input</span>
+              <span class="btn-text">Fill only</span>
+            </button>
+            <button id="send-all-btn" type="button" class="send-btn">
+              <span class="material-symbols-outlined" aria-hidden="true">send</span>
+              <span class="btn-text" data-i18n="workspaceSend">Send</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="snapshot-progress" class="snapshot-progress" role="status" hidden>
+        <span class="material-symbols-outlined snapshot-progress-icon" aria-hidden="true">photo_camera</span>
+        <span id="snapshot-progress-text" class="snapshot-progress-text"></span>
+        <progress id="snapshot-progress-bar" class="snapshot-progress-bar"></progress>
+        <button id="snapshot-cancel-btn" type="button" class="btn-secondary snapshot-cancel-btn" data-i18n="shareProgressCancel">Cancel</button>
+      </div>
+    </footer>
+
+    <!-- Slim bar shown when bottom composer is hidden during Big-Screen image editing -->
+    <div id="workspace-composer-expand-bar" class="workspace-composer-expand-bar" hidden>
+      <button type="button" id="workspace-composer-expand-btn" class="workspace-composer-expand-btn">
+        <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
+        <span data-i18n="workspaceShowComposer">展开底部输入栏</span>
+      </button>
+      <button type="button" id="workspace-composer-exit-focus-btn" class="workspace-composer-expand-btn">
+        <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+        <span data-i18n="workspaceExitBigScreen">返回分屏</span>
+      </button>
+    </div>
+
+    <dialog id="workspace-reference-preview" class="workspace-reference-preview" aria-labelledby="workspace-reference-name">
+      <div class="workspace-reference-header">
+        <div class="workspace-reference-title-wrap">
+          <span id="workspace-reference-name"></span>
+          <span id="workspace-reference-meta" class="workspace-reference-meta"></span>
+        </div>
+        <div class="workspace-reference-header-actions">
+          <button type="button" id="workspace-ref-edit-toggle" class="ref-editor-toggle-btn" aria-pressed="false" data-i18n="workspaceRefEditBtn">
+            标注 / 垫画幅
+          </button>
+          <form method="dialog">
+            <button type="submit" class="workspace-reference-close" data-i18n-aria="workspaceClosePreview" aria-label="Close preview">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      <div id="workspace-ref-editor-toolbar" class="ref-editor-toolbar" hidden>
+        <div class="ref-editor-group">
+          <span class="ref-editor-label">标注</span>
+          <button type="button" class="ref-tool-btn" data-tool="brush" aria-pressed="true">红笔圈选</button>
+          <button type="button" class="ref-tool-btn" data-tool="rect" aria-pressed="false">红框标区</button>
+          <button type="button" id="ref-editor-undo" class="ref-tool-btn" disabled>撤销</button>
+          <button type="button" id="ref-editor-clear" class="ref-tool-btn" disabled>清标注</button>
+        </div>
+        <div class="ref-editor-group">
+          <span class="ref-editor-label">画幅垫底（0拉伸）</span>
+          <button type="button" class="ref-ratio-btn" data-ratio="orig" aria-pressed="true">原比例</button>
+          <button type="button" class="ref-ratio-btn" data-ratio="1:1" aria-pressed="false">1:1</button>
+          <button type="button" class="ref-ratio-btn" data-ratio="3:4" aria-pressed="false">3:4</button>
+          <button type="button" class="ref-ratio-btn" data-ratio="4:3" aria-pressed="false">4:3</button>
+          <button type="button" class="ref-ratio-btn" data-ratio="16:9" aria-pressed="false">16:9</button>
+          <button type="button" class="ref-ratio-btn" data-ratio="9:16" aria-pressed="false">9:16</button>
+          <span class="ref-editor-divider"></span>
+          <button type="button" class="ref-pad-btn" data-pad-color="#ffffff" aria-pressed="true" title="纯白底">白</button>
+          <button type="button" class="ref-pad-btn" data-pad-color="#f3f4f6" aria-pressed="false" title="浅灰底">灰</button>
+          <button type="button" class="ref-pad-btn" data-pad-color="#111318" aria-pressed="false" title="深黑底">黑</button>
+        </div>
+        <div class="ref-editor-group ref-editor-commit">
+          <button type="button" id="ref-editor-reset" class="ref-tool-btn" disabled>重置原图</button>
+          <button type="button" id="ref-editor-save" class="optimizer-primary-btn">保存为当前参考图</button>
+        </div>
+      </div>
+      <div class="workspace-reference-stage">
+        <img id="workspace-reference-image" alt="">
+        <canvas id="workspace-reference-canvas" class="workspace-reference-canvas" hidden></canvas>
+      </div>
+    </dialog>
+
+    <!-- Reference Image Role Picker Popover -->
+    <div id="workspace-role-menu" class="workspace-popover workspace-role-menu" popover></div>
+
+    <!-- Full-Screen Side-by-Side Output Comparator Modal -->
+    <div id="workspace-comparator-modal" class="comparator-modal" hidden role="dialog" aria-modal="true" aria-label="成品图并排对比">
+      <div class="comparator-shell">
+        <header class="comparator-header">
+          <div class="comparator-header-left">
+            <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            <h3>成品图并排对比</h3>
+            <span id="comparator-status" class="comparator-status"></span>
+          </div>
+          <div class="comparator-header-right">
+            <button type="button" id="comparator-zoom-btn" class="comparator-hdr-btn" aria-pressed="false" title="按 Z 键切换多窗口联动放大；也可直接在任一图上滚动滚轮单独无级放大">
+              <span>同步联动放大</span>
+            </button>
+            <button type="button" id="comparator-refresh-btn" class="comparator-hdr-btn" title="重新抓取各窗口最新成品图">
+              <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+              <span>刷新抓图</span>
+            </button>
+            <button type="button" id="comparator-close-btn" class="comparator-close-btn" aria-label="关闭对比器">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </header>
+        <div class="comparator-body">
+          <div id="comparator-grid" class="comparator-grid"></div>
+          <div id="comparator-empty" class="comparator-empty" hidden>
+            <p>当前打开的 ChatGPT / Gemini 窗口中暂未检测到已生成的成品图。</p>
+            <p class="comparator-empty-sub">生成完图片后点击右上角「刷新抓图」即可并排放大对比。</p>
+          </div>
+        </div>
+        <footer class="comparator-footer">
+          <label class="comparator-prompt-opt">
+            <input type="checkbox" id="comparator-include-prompt" checked>
+            <span>下载时同时保存提示词记录 (.txt)</span>
+          </label>
+          <button type="button" id="comparator-download-selected" class="optimizer-primary-btn" disabled>
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            <span class="btn-text">下载选中图</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Layout Selector Modal -->
+    <div id="layout-modal" class="modal" style="display: none;">
+      <div class="modal-content modal-small">
+        <div class="modal-header">
+          <h3 data-i18n="workspaceLayout">Layout</h3>
+          <button class="close-btn" id="close-layout-modal">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="workspace-presets">
+            <div class="workspace-presets-heading" data-i18n="workspacePresetsHeading">Quick presets</div>
+            <div class="workspace-presets-grid">
+              <button type="button" class="workspace-preset-btn" data-preset="dual" data-i18n="workspacePresetDual">Dual · 1 GPT + 1 Gemini</button>
+              <button type="button" class="workspace-preset-btn" data-preset="triple" data-i18n="workspacePresetTriple">Triple · 2 GPT + 1 Gemini</button>
+              <button type="button" class="workspace-preset-btn" data-preset="quad" data-i18n="workspacePresetQuad">Quad · 2 GPT + 2 Gemini</button>
+            </div>
+          </div>
+          <div class="layout-options">
+            <button class="layout-option" data-layout="1x1" title="Single Panel">
+              <div class="layout-preview layout-1x1-preview">
+                <div></div>
+              </div>
+              <span>1x1</span>
+            </button>
+            <button class="layout-option" data-layout="1x2" title="1x2 Column">
+              <div class="layout-preview layout-1x2-preview">
+                <div></div><div></div>
+              </div>
+              <span>1x2</span>
+            </button>
+            <button class="layout-option" data-layout="1x3" title="1x3 Row">
+              <div class="layout-preview layout-1x3-preview">
+                <div></div><div></div><div></div>
+              </div>
+              <span>1x3</span>
+            </button>
+            <button class="layout-option" data-layout="1x4" title="1x4 Row">
+              <div class="layout-preview layout-1x4-preview">
+                <div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x4</span>
+            </button>
+            <button class="layout-option" data-layout="1x5" title="1x5 Row">
+              <div class="layout-preview layout-1x5-preview">
+                <div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x5</span>
+            </button>
+            <button class="layout-option" data-layout="1x6" title="1x6 Row">
+              <div class="layout-preview layout-1x6-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x6</span>
+            </button>
+            <button class="layout-option" data-layout="1x7" title="1x7 Row">
+              <div class="layout-preview layout-1x7-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x7</span>
+            </button>
+            <button class="layout-option" data-layout="1x8" title="1x8 Row">
+              <div class="layout-preview layout-1x8-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x8</span>
+            </button>
+            <button class="layout-option" data-layout="1x9" title="1x9 Row">
+              <div class="layout-preview layout-1x9-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x9</span>
+            </button>
+            <button class="layout-option" data-layout="1x10" title="1x10 Row">
+              <div class="layout-preview layout-1x10-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x10</span>
+            </button>
+            <button class="layout-option" data-layout="1x11" title="1x11 Row">
+              <div class="layout-preview layout-1x11-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x11</span>
+            </button>
+            <button class="layout-option" data-layout="1x12" title="1x12 Row">
+              <div class="layout-preview layout-1x12-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>1x12</span>
+            </button>
+            <button class="layout-option" data-layout="2x1" title="2x1 Column">
+              <div class="layout-preview layout-2x1-preview">
+                <div></div><div></div>
+              </div>
+              <span>2x1</span>
+            </button>
+            <button class="layout-option" data-layout="2x2" title="2x2 Grid">
+              <div class="layout-preview layout-2x2-preview">
+                <div></div><div></div><div></div><div></div>
+              </div>
+              <span>2x2</span>
+            </button>
+            <button class="layout-option" data-layout="2x3" title="2x3 Grid">
+              <div class="layout-preview layout-2x3-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>2x3</span>
+            </button>
+            <button class="layout-option" data-layout="2x4" title="2x4 Grid">
+              <div class="layout-preview layout-2x4-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>2x4</span>
+            </button>
+            <button class="layout-option" data-layout="2x5" title="2x5 Grid">
+              <div class="layout-preview layout-2x5-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>2x5</span>
+            </button>
+            <button class="layout-option" data-layout="2x6" title="2x6 Grid">
+              <div class="layout-preview layout-2x6-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>2x6</span>
+            </button>
+            <button class="layout-option" data-layout="3x1" title="3x1 Row">
+              <div class="layout-preview layout-3x1-preview">
+                <div></div><div></div><div></div>
+              </div>
+              <span>3x1</span>
+            </button>
+            <button class="layout-option" data-layout="3x2" title="3x2 Grid">
+              <div class="layout-preview layout-3x2-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>3x2</span>
+            </button>
+            <button class="layout-option" data-layout="3x3" title="3x3 Grid">
+              <div class="layout-preview layout-3x3-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>3x3</span>
+            </button>
+            <button class="layout-option" data-layout="4x2" title="4x2 Grid">
+              <div class="layout-preview layout-4x2-preview">
+                <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+              </div>
+              <span>4x2</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompt Library Modal -->
+    <div id="prompt-modal" class="modal" style="display: none;">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h3>常用生图提示词库</h3>
+          <div class="modal-header-actions">
+            <button id="new-prompt-btn" class="header-action-btn" title="新建提示词">
+              <span class="material-symbols-outlined">add</span>
+            </button>
+            <button class="close-btn" id="close-prompt-modal" title="关闭">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="prompt-filters">
+            <div class="prompt-search-wrapper">
+              <input type="text" id="prompt-search" placeholder="搜索提示词标题、内容或标签…">
+            </div>
+            <div class="prompt-filter-buttons">
+              <select id="prompt-category-filter">
+                <option value="">全部分类</option>
+              </select>
+              <button id="prompt-favorites-btn" class="filter-btn" title="仅看收藏">
+                <span class="material-symbols-outlined">star</span>
+              </button>
+              <button id="prompt-recent-btn" class="filter-btn active" title="最近使用">
+                <span class="material-symbols-outlined">schedule</span>
+              </button>
+            </div>
+          </div>
+          <div id="prompt-list-modal">
+            <!-- Prompts will be dynamically rendered -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompt Editor Modal (新增/编辑提示词) -->
+    <div id="prompt-editor-modal" class="modal" style="display: none;">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h3 id="prompt-editor-title">新建提示词</h3>
+          <button class="close-btn" id="close-prompt-editor" title="关闭">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="prompt-title-input">标题</label>
+            <input type="text" id="prompt-title-input" placeholder="例如：电商纯白底主图 / 暖木桌面种草场景…">
+          </div>
+          <div class="form-group">
+            <label for="prompt-content-input">提示词内容（可用 {变量名} 设置动态填空）</label>
+            <textarea id="prompt-content-input" rows="8" placeholder="输入生图提示词模板，例如：将图1产品置于{场景材质}台面上，侧向柔和自然窗光…"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="prompt-category-input">分类</label>
+            <input type="text" id="prompt-category-input" placeholder="例如：主图棚拍、生活实景、局部改图">
+          </div>
+          <div class="form-group">
+            <label for="prompt-tags-input">标签（逗号分隔）</label>
+            <input type="text" id="prompt-tags-input" placeholder="例如：白底, 柔光箱, 保形">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="delete-prompt-btn" class="btn-danger" style="margin-right: auto; display: none;">删除</button>
+          <button id="cancel-prompt-editor" class="btn-secondary">取消</button>
+          <button id="save-prompt-btn" class="btn-primary">保存模板</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variable Input Modal -->
+    <div id="variable-modal" class="modal" style="display: none;">
+      <div class="modal-content modal-small">
+        <div class="modal-header">
+          <h3>填入模板变量</h3>
+          <button class="close-btn" id="close-variable-modal" title="关闭">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="variable-instruction">该提示词包含动态变量，请补充本次生图参数：</p>
+          <div id="variable-inputs">
+            <!-- Variable inputs will be dynamically generated -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancel-variable-btn" class="btn-secondary">取消</button>
+          <button id="apply-variable-btn" class="btn-primary">填入输入框</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share Snapshot Modal -->
+    <div id="share-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <div class="modal-content modal-large share-modal-content">
+        <div class="modal-header">
+          <h3 id="share-modal-title" data-i18n="shareDialogTitle">Share comparison</h3>
+          <button class="close-btn" id="close-share-modal" data-i18n-title="shareDialogClose" data-i18n-aria="shareDialogClose" title="Close" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="modal-body share-modal-body">
+          <div class="share-controls">
+            <div class="share-mode-switch" role="radiogroup" data-i18n-aria="shareModeLabel" aria-label="Snapshot area">
+              <button type="button" class="share-mode-btn" role="radio" aria-checked="false" data-mode="current" data-i18n="shareModeCurrent">Current view</button>
+              <button type="button" class="share-mode-btn" role="radio" aria-checked="true" data-mode="full" data-i18n="shareModeFull">Full answers</button>
+            </div>
+            <label class="share-title-field">
+              <span data-i18n="shareTitleLabel">Title</span>
+              <input id="share-title-input" type="text" maxlength="400" autocomplete="off" spellcheck="false" data-i18n-placeholder="shareTitlePlaceholder" placeholder="Add a title (optional)" />
+            </label>
+          </div>
+          <p id="share-capture-hint" class="share-hint" hidden>
+            <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+            <span id="share-capture-hint-text"></span>
+          </p>
+          <p id="share-stream-status" class="share-stream-status" hidden>
+            <span class="material-symbols-outlined" aria-hidden="true">screen_share</span>
+            <span data-i18n="shareStreamStatus">Sharing this tab for snapshots</span>
+            <span aria-hidden="true">·</span>
+            <button type="button" id="share-stream-stop" class="share-stream-stop" data-i18n="shareStreamStop">Stop</button>
+          </p>
+          <p id="share-capture-notes" class="share-notes" role="status" hidden></p>
+          <p class="share-privacy-warning">
+            <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            <span data-i18n="sharePrivacyWarning">Check the image before you share it: it may show chat history in sidebars, account names or avatars.</span>
+          </p>
+          <img id="share-preview" class="share-preview" alt="" />
+        </div>
+        <div class="modal-footer">
+          <button id="share-download-btn" class="btn-secondary share-action-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">download</span>
+            <span data-i18n="shareDownloadButton">Download PNG</span>
+          </button>
+          <button id="share-copy-btn" class="btn-primary share-action-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+            <span data-i18n="shareCopyButton">Copy to clipboard</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Click AI Real-Time Prompt Optimization Config Modal -->
+  <div id="workspace-ai-config-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="ai-config-modal-title">
+    <div class="modal-content ai-config-modal-content">
+      <div class="modal-header">
+        <h3 id="ai-config-modal-title">AI 实时提示词优化接口设置</h3>
+        <div class="modal-header-actions">
+          <button type="button" id="ai-modal-close-btn" class="icon-btn" aria-label="关闭">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body ai-config-modal-body">
+        <div id="ai-modal-status-banner" class="ai-modal-status-banner" data-status="local">
+          <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+          <span id="ai-modal-status-text">当前未配置专属 API Key · 配置后输入大白话停顿即可由 AI 实时生成完整优化提示词，按 Tab 一键替换</span>
+        </div>
+
+        <div id="ai-modal-reuse-box" class="ai-modal-reuse-box" hidden>
+          <div class="ai-modal-section-label">已检测到插件内置「自定义 API 渠道」（留空下方专属 Key 时自动复用）</div>
+          <div id="ai-modal-reuse-list" class="ai-modal-reuse-list"></div>
+        </div>
+
+        <div class="ai-modal-presets">
+          <span class="ai-modal-section-label">快捷渠道预设（默认推荐最新 Gemini Flash，支持任意 OpenAI 协议接口）</span>
+          <div class="ai-preset-chip-row">
+            <button type="button" class="ai-preset-chip" data-endpoint="https://api.openai.com/v1/chat/completions" data-model="gpt-4o-mini">OpenAI / 兼容中转</button>
+            <button type="button" class="ai-preset-chip" data-endpoint="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" data-model="gemini-3-flash-preview">Google Gemini 官方</button>
+            <button type="button" class="ai-preset-chip" data-endpoint="https://openrouter.ai/api/v1/chat/completions" data-model="google/gemini-2.5-flash">OpenRouter (Flash)</button>
+            <button type="button" class="ai-preset-chip" data-endpoint="https://api.deepseek.com/chat/completions" data-model="deepseek-chat">DeepSeek 官方</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ai-modal-endpoint">API 接口地址（填 Gemini 官方或任意 OpenAI 兼容域名 /v1，自动补全 /chat/completions）</label>
+          <input type="url" id="ai-modal-endpoint" placeholder="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="form-group">
+          <label for="ai-modal-api-key">API Key（仅存当前浏览器本地，留空则自动复用插件已配置的自定义 API 渠道 Key）</label>
+          <div class="ai-modal-key-row">
+            <input type="password" id="ai-modal-api-key" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+            <button type="button" id="ai-modal-key-reveal" class="icon-btn" title="显示或隐藏 API Key" aria-label="显示或隐藏 API Key">
+              <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ai-modal-model">模型名称（默认最新 Gemini Flash，支持手输或一键拉取接口模型）</label>
+          <div class="ai-modal-key-row">
+            <input type="text" id="ai-modal-model" placeholder="gemini-3-flash-preview" autocomplete="off" spellcheck="false">
+            <button type="button" id="ai-modal-fetch-models-btn" class="btn-secondary ai-fetch-models-btn" title="从上方接口地址自动拉取可用模型列表">
+              <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+              <span>拉取模型</span>
+            </button>
+          </div>
+          <div id="ai-model-quick-row" class="ai-model-quick-row">
+            <span class="ai-model-quick-hint">极速 Flash 推荐：</span>
+            <button type="button" class="ai-model-quick-chip" data-model="gemini-3-flash-preview">gemini-3-flash-preview (最新)</button>
+            <button type="button" class="ai-model-quick-chip" data-model="gemini-2.5-flash">gemini-2.5-flash</button>
+            <button type="button" class="ai-model-quick-chip" data-model="gemini-flash-latest">gemini-flash-latest</button>
+            <button type="button" class="ai-model-quick-chip" data-model="deepseek-chat">deepseek-chat</button>
+            <button type="button" class="ai-model-quick-chip" data-model="gpt-4o-mini">gpt-4o-mini</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>输入停顿后的 Tab 实时行为</label>
+          <div class="ai-modal-mode-group" role="radiogroup" aria-label="Tab 实时模式">
+            <button type="button" id="ai-modal-mode-rewrite" class="ai-modal-mode-btn" data-tab-mode="rewrite" aria-checked="true" role="radio">
+              <strong>实时整句 AI 优化替换（推荐）</strong>
+              <span>输入大白话停顿后，在输入框内实时展示完整优化提示词预览，按 Tab 一键替换</span>
+            </button>
+            <button type="button" id="ai-modal-mode-suffix" class="ai-modal-mode-btn" data-tab-mode="suffix" aria-checked="false" role="radio">
+              <strong>句尾灰色续写补全</strong>
+              <span>保留已输入原句不动，仅在光标末尾补全光影、构图与防崩后缀</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="ai-modal-test-result" class="ai-modal-test-result" hidden></div>
+      </div>
+      <div class="modal-footer ai-config-modal-footer">
+        <button type="button" id="ai-modal-clear-btn" class="btn-secondary">清空专属 Key</button>
+        <div class="modal-footer-right">
+          <button type="button" id="ai-modal-test-btn" class="btn-secondary">测试 AI 连接</button>
+          <button type="button" id="ai-modal-save-btn" class="btn-primary">保存并启用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="multi-panel.js"></script>
+</body>
+</html>

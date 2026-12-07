@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title data-i18n="optionsPageTitle">PrismCanvas · Settings</title>
+  <link rel="icon" type="image/png" href="../icons/icon-32.png">
+  <link rel="stylesheet" href="../libs/material-symbols/material-symbols-outlined.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div class="page-header-brand">
+        <img class="page-header-logo" src="../icons/icon-48.png" alt="" width="36" height="36" aria-hidden="true">
+        <div class="page-header-copy">
+          <span class="page-header-eyebrow">PRISMCANVAS · AI IMAGE STUDIO</span>
+          <h1 data-i18n="headerSettingsTitle">PrismCanvas · Settings</h1>
+          <p data-i18n="headerSettingsSubtitle">Manage AI sites, panel layouts and keyboard shortcuts.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Status Messages -->
+      <div id="status-success" class="status-message status-success"></div>
+      <div id="status-error" class="status-message status-error"></div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- T051: Theme Settings -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionAppearance">Appearance</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelTheme">Theme</div>
+            <div class="setting-description" data-i18n="descTheme">Choose your preferred color scheme</div>
+          </div>
+          <div class="setting-control">
+            <select id="theme-select">
+              <option value="auto" data-i18n="themeAuto">Auto (System)</option>
+              <option value="light" data-i18n="themeLight">Light</option>
+              <option value="dark" data-i18n="themeDark">Dark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelLanguage">Language</div>
+            <div class="setting-description" data-i18n="descLanguage">Choose your preferred interface language</div>
+          </div>
+          <div class="setting-control">
+            <select id="language-select">
+              <option value="en" data-i18n="langEnglish">English</option>
+              <option value="zh_CN" data-i18n="langSimplifiedChinese">简体中文 (Simplified Chinese)</option>
+              <option value="zh_TW" data-i18n="langTraditionalChinese">繁體中文 (Traditional Chinese)</option>
+              <option value="ko" data-i18n="langKorean">한국어 (Korean)</option>
+              <option value="ja" data-i18n="langJapanese">日本語 (Japanese)</option>
+              <option value="es" data-i18n="langSpanish">Español (Spanish)</option>
+              <option value="fr" data-i18n="langFrench">Français (French)</option>
+              <option value="de" data-i18n="langGerman">Deutsch (German)</option>
+              <option value="it" data-i18n="langItalian">Italiano (Italian)</option>
+              <option value="ru" data-i18n="langRussian">Русский (Russian)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Multi-Panel Comparison -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionMultiPanel">Multi-Panel Comparison</h2>
+        <p class="section-description" data-i18n="descMultiPanel">
+          Compare responses from multiple AI providers side by side in a full-page view
+        </p>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelOpenMode">Open Mode</div>
+            <div class="setting-description" data-i18n="descOpenMode">Choose how PrismCanvas opens when you click its icon or use a shortcut.</div>
+          </div>
+          <div class="setting-control">
+            <select id="open-mode-select">
+              <option value="tab" data-i18n="optionTabMode">Tab (New Tab)</option>
+              <option value="popup" data-i18n="optionPopupMode">Popup Window</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelDefaultLayout">Default Layout</div>
+            <div class="setting-description" data-i18n="descDefaultLayout">Choose the default panel arrangement</div>
+          </div>
+          <div class="setting-control">
+            <select id="multi-panel-layout-select">
+              <option value="1x1">1x1 Single Panel (1 panel)</option>
+              <option value="1x2">1x2 Two Columns (2 panels)</option>
+              <option value="1x3" selected>1x3 Three Columns (3 panels)</option>
+              <option value="1x4">1x4 Four Columns (4 panels)</option>
+              <option value="1x5">1x5 Five Columns (5 panels)</option>
+              <option value="1x6">1x6 Six Columns (6 panels)</option>
+              <option value="1x7">1x7 Seven Columns (7 panels)</option>
+              <option value="1x8">1x8 Eight Columns (8 panels)</option>
+              <option value="1x9">1x9 Nine Columns (9 panels)</option>
+              <option value="1x10">1x10 Ten Columns (10 panels)</option>
+              <option value="1x11">1x11 Eleven Columns (11 panels)</option>
+              <option value="1x12">1x12 Twelve Columns (12 panels)</option>
+              <option value="2x1">2x1 Stacked (2 panels)</option>
+              <option value="2x2">2x2 Grid (4 panels)</option>
+              <option value="2x3">2x3 Grid (6 panels)</option>
+              <option value="2x4">2x4 Grid (8 panels)</option>
+              <option value="2x5">2x5 Grid (10 panels)</option>
+              <option value="2x6">2x6 Grid (12 panels)</option>
+              <option value="3x1">3x1 Three Rows (3 panels)</option>
+              <option value="3x2">3x2 Grid (6 panels)</option>
+              <option value="3x3">3x3 Grid (9 panels)</option>
+              <option value="4x2">4x2 Grid (8 panels)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelShareWatermark">Show watermark on shared images</div>
+            <div class="setting-description" data-i18n="descShareWatermark">
+              Add a watermark and the date to shared snapshots. The headline and frame always appear.
+            </div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="share-watermark-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- T052-T053: Provider Settings -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionProviders">AI Providers</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelEnabledProviders">Enabled Providers</div>
+            <div class="setting-description" data-i18n="descEnabledProviders">Enable or drag to reorder built-in providers, or add almost any AI website (e.g. Perplexity, Poe) or OpenAI-compatible API below.</div>
+          </div>
+          <div class="setting-control">
+            <button type="button" class="btn btn-secondary btn-jump-add-custom" id="jump-add-custom-provider-btn">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span data-i18n="headingAddCustomProvider">Add custom AI</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="provider-list" id="provider-list">
+          <!-- Provider items will be dynamically generated -->
+        </div>
+
+        <div class="custom-provider-card" id="custom-provider-card">
+          <h3 class="custom-provider-title" id="custom-provider-form-title" data-i18n="headingAddCustomProvider">Add custom AI</h3>
+          <p class="custom-provider-subtitle" id="custom-provider-subtitle">
+            <span id="custom-provider-subtitle-text" data-i18n="descAddCustomProviderIntro">Don't see your favorite AI above? Add almost any AI chat website or OpenAI-compatible API right here.</span>
+            
+          </p>
+          <p class="custom-provider-unsupported" id="custom-provider-unsupported" hidden data-i18n="msgCustomProviderUnsupportedChrome">
+            Adding or activating custom AI sites requires Chrome 145 or newer.
+          </p>
+          <form id="custom-provider-form" class="custom-provider-form" aria-labelledby="custom-provider-form-title" novalidate>
+            <fieldset class="custom-provider-kind-fieldset" id="custom-provider-kind-fieldset">
+              <legend class="custom-provider-kind-legend" data-i18n="labelCustomProviderKind">Connection type</legend>
+              <div class="custom-provider-kind-options">
+                <label class="custom-provider-kind-option">
+                  <input type="radio" name="customProviderKind" id="custom-provider-kind-web" value="web" checked />
+                  <span data-i18n="optionCustomProviderKindWebSite">AI Website</span>
+                </label>
+                <label class="custom-provider-kind-option">
+                  <input type="radio" name="customProviderKind" id="custom-provider-kind-web-local" value="web-local" />
+                  <span data-i18n="optionCustomProviderKindWebLocal">Local / Self-hosted Web</span>
+                </label>
+                <label class="custom-provider-kind-option">
+                  <input type="radio" name="customProviderKind" id="custom-provider-kind-api" value="api" />
+                  <span data-i18n="optionCustomProviderKindApi">OpenAI-compatible API</span>
+                </label>
+              </div>
+            </fieldset>
+            <p class="custom-provider-mode-hint" id="custom-provider-mode-hint" data-i18n="hintCustomProviderModeWebSite">
+              Paste almost any AI chat site (e.g. https://www.perplexity.ai, https://chat.mistral.ai, https://poe.com, https://muse.ai) to compare side by side.
+            </p>
+            <div class="custom-provider-examples" id="custom-provider-examples" role="group" aria-labelledby="custom-provider-examples-label">
+              <span class="custom-provider-examples-label" id="custom-provider-examples-label" data-i18n="labelCustomProviderExamples">Quick fill:</span>
+            </div>
+            <div class="custom-provider-fields">
+              <div class="custom-provider-field custom-provider-field-name">
+                <label for="custom-provider-name" data-i18n="labelCustomProviderName">Name (max 40 chars)</label>
+                <input
+                  type="text"
+                  id="custom-provider-name"
+                  name="customProviderName"
+                  maxlength="40"
+                  required
+                  autocomplete="off"
+                  data-i18n-placeholder="placeholderCustomProviderNameWebSite"
+                  placeholder="Perplexity"
+                  aria-describedby="custom-provider-error"
+                />
+              </div>
+              <div class="custom-provider-field custom-provider-field-url">
+                <label for="custom-provider-url" id="custom-provider-url-label" data-i18n="labelCustomProviderUrlWebSite">AI Website URL</label>
+                <input
+                  type="text"
+                  inputmode="url"
+                  id="custom-provider-url"
+                  name="customProviderUrl"
+                  required
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  data-i18n-placeholder="placeholderCustomProviderUrlWebSite"
+                  placeholder="https://www.perplexity.ai"
+                  aria-describedby="custom-provider-mode-hint custom-provider-origin-preview custom-provider-error"
+                />
+              </div>
+              <div class="custom-provider-api-fields" id="custom-provider-api-fields" hidden>
+                <div class="custom-provider-field custom-provider-field-model">
+                  <div class="custom-provider-label-row">
+                    <label for="custom-provider-model" data-i18n="labelCustomProviderModel">Model ID</label>
+                    <span class="custom-provider-model-count" id="custom-provider-model-count" hidden></span>
+                  </div>
+                  <div class="custom-provider-model-wrap">
+                    <input
+                      type="text"
+                      id="custom-provider-model"
+                      name="customProviderModel"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded="false"
+                      aria-controls="custom-provider-model-listbox"
+                      maxlength="200"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      data-i18n-placeholder="placeholderCustomProviderModel"
+                      placeholder="gpt-4o-mini or qwen2.5:14b"
+                      aria-describedby="custom-provider-error"
+                    />
+                    <button
+                      type="button"
+                      class="btn-load-models"
+                      id="custom-provider-load-models-btn"
+                      data-i18n="btnLoadModels"
+                    >Load models</button>
+                    <div
+                      class="custom-provider-model-listbox"
+                      id="custom-provider-model-listbox"
+                      role="listbox"
+                      hidden
+                    ></div>
+                  </div>
+                  <p class="custom-provider-model-hint" id="custom-provider-model-hint" hidden></p>
+                </div>
+                <div class="custom-provider-field custom-provider-field-api-key">
+                  <label for="custom-provider-api-key" data-i18n="labelCustomProviderApiKey">API Key (optional for local endpoints)</label>
+                  <div class="custom-provider-password-wrap">
+                    <input
+                      type="password"
+                      id="custom-provider-api-key"
+                      name="customProviderApiKey"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      data-i18n-placeholder="placeholderCustomProviderApiKey"
+                      placeholder="sk-... (stored on this device only)"
+                      aria-describedby="custom-provider-api-note custom-provider-error"
+                    />
+                    <button
+                      type="button"
+                      class="btn-api-key-toggle"
+                      id="custom-provider-api-key-toggle"
+                      aria-pressed="false"
+                      data-i18n="btnShowApiKey"
+                    >Show</button>
+                  </div>
+                </div>
+              </div>
+              <div class="custom-provider-submit">
+                <button type="submit" class="btn btn-primary" id="custom-provider-add-btn" data-i18n="btnAddCustomProvider">Add</button>
+              </div>
+            </div>
+            <p class="custom-provider-api-note" id="custom-provider-api-note" data-i18n="noteCustomApiLocalOnly" hidden>
+              API keys stay locally on this device only, are never synced or exported, and are sent solely to your configured endpoint.
+            </p>
+            <p class="custom-provider-origin-preview" id="custom-provider-origin-preview" hidden></p>
+            <p class="custom-provider-error" id="custom-provider-error" role="alert" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Keyboard Settings -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionKeyboard">Keyboard</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelEnableKeyboardShortcut">Enable Keyboard Shortcut</div>
+            <div class="setting-description" data-i18n="descEnableKeyboardShortcut">
+              Turn the keyboard shortcut for opening PrismCanvas on or off.
+            </div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="keyboard-shortcut-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelDefaultShortcuts">Default Shortcuts</div>
+            <div class="setting-description" data-i18n-html="descDefaultShortcuts">
+              Command+Shift+E (Ctrl+Shift+E on Windows/Linux) opens PrismCanvas.<br>
+              Command+Shift+L (Ctrl+Shift+L on Windows/Linux) opens Prompt Library.
+            </div>
+          </div>
+          <div class="setting-control">
+            <button class="btn btn-secondary" id="open-shortcuts-btn" data-i18n="btnOpenShortcuts">Open Shortcuts</button>
+          </div>
+        </div>
+
+        <div class="setting-item" id="edge-shortcut-helper" style="display: none;">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelEdgeShortcutHelper">Confirm in Microsoft Edge</div>
+            <div class="setting-description" data-i18n="descEdgeShortcutHelper">
+              Edge requires you to confirm the shortcut once. Click configure to jump straight to the Edge shortcuts page.
+            </div>
+          </div>
+          <div class="setting-control">
+            <button class="btn btn-secondary" id="open-edge-shortcuts-btn" data-i18n="btnConfigureEdge">Configure in Edge</button>
+          </div>
+        </div>
+
+        <!-- Enter Key Behavior -->
+        <p class="section-description section-description--spaced" data-i18n="descEnterBehavior1">
+          Customize how Enter and modifier keys work when typing in AI provider input fields.
+        </p>
+        <p class="section-subdescription" data-i18n-html="descEnterBehavior2">
+          <strong>Applies to:</strong> ChatGPT, Claude, Gemini, Grok, DeepSeek, Kimi, Doubao, Qwen (China), Qwen (Global), Zhipu (China), Z.ai (Global), Yuanbao, Google AI Studio, and Google (AI Mode).
+        </p>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelEnableEnterCustom">Enable Enter Key Customization</div>
+            <div class="setting-description" data-i18n="descEnableEnterCustom">
+              When enabled, modifies Enter key behavior across all supported AI providers
+            </div>
+          </div>
+          <div class="setting-control">
+            <label class="switch">
+              <input type="checkbox" id="enter-behavior-toggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="enter-behavior-settings">
+          <div class="setting-item">
+            <div class="setting-info">
+              <div class="setting-label" data-i18n="labelPreset">Preset</div>
+              <div class="setting-description" data-i18n="descPreset">Choose a common key combination pattern</div>
+            </div>
+            <div class="setting-control">
+              <select id="enter-preset-select">
+                <option value="default" selected data-i18n="presetDefault">Default (Enter=Send, Shift+Enter=Newline)</option>
+                <option value="swapped" data-i18n="presetSwapped">Swapped (Enter=Newline, Shift+Enter=Send)</option>
+                <option value="slack" data-i18n="presetSlack">Slack-style (Enter=Send, Ctrl+Enter=Newline)</option>
+                <option value="discord" data-i18n="presetDiscord">Discord-style (Enter=Newline, Ctrl+Enter=Send)</option>
+                <option value="custom" data-i18n="presetCustom">Custom</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="custom-enter-settings" style="display: none;">
+            <div class="key-mapping-card">
+              <h3 data-i18n="labelInsertNewline">Insert Newline</h3>
+              <div class="key-mapping-controls">
+                <label>
+                  <input type="checkbox" id="newline-shift" /> <span data-i18n="keyShift">Shift</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="newline-ctrl" /> <span data-i18n="keyCtrl">Ctrl</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="newline-alt" /> <span data-i18n="keyAlt">Alt</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="newline-meta" /> <span data-i18n="keyMeta">⌘/Win</span>
+                </label>
+                <span style="margin-left: auto;" data-i18n="keyPlusEnter">+ Enter</span>
+              </div>
+            </div>
+
+            <div class="key-mapping-card">
+              <h3 data-i18n="labelSendMessage">Send Message</h3>
+              <div class="key-mapping-controls">
+                <label>
+                  <input type="checkbox" id="send-shift" /> <span data-i18n="keyShift">Shift</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="send-ctrl" /> <span data-i18n="keyCtrl">Ctrl</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="send-alt" /> <span data-i18n="keyAlt">Alt</span>
+                </label>
+                <label>
+                  <input type="checkbox" id="send-meta" /> <span data-i18n="keyMeta">⌘/Win</span>
+                </label>
+                <span style="margin-left: auto;" data-i18n="keyPlusEnter">+ Enter</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Prompt Library -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionPromptLibrary">Prompt Library</h2>
+        <p class="section-description" data-i18n="descPromptLibrary">
+          Import curated meta-prompts for AI workflows, research, coding, and analysis
+        </p>
+
+        <div class="library-import-card">
+          <div class="library-header">
+            <div class="library-title-group">
+              <span class="library-header-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">auto_awesome</span>
+              </span>
+              <h3 data-i18n="labelDefaultPromptLibrary">Default Prompt Library</h3>
+            </div>
+          </div>
+          <p class="library-description" data-i18n="descDefaultPromptLibrary">
+            Meta-prompts for prompt refinement, planning, coding, testing, research, writing, and more.
+            Includes variables support for dynamic templates.
+          </p>
+          <div class="btn-group library-actions-primary">
+            <button class="btn btn-primary" id="import-default-library" data-i18n="btnImportDefault">Import Default Prompts</button>
+            <button class="btn btn-secondary" id="import-custom-library" data-i18n="btnImportCustom">Import Custom Prompts</button>
+          </div>
+          <div class="library-resources">
+            <p class="library-helper" data-i18n="descCustomPromptGuide">
+              Need help formatting custom prompts? Open the guide or download a JSON template.
+            </p>
+            <div class="btn-group library-actions-secondary">
+              <button class="btn btn-ghost" id="open-custom-prompt-guide" type="button" data-i18n="btnOpenPromptGuide">Open Guide</button>
+              <button class="btn btn-ghost" id="download-custom-prompt-template" type="button" data-i18n="btnDownloadPromptTemplate">Download Template</button>
+            </div>
+          </div>
+          <input type="file" id="import-custom-library-file" accept=".json" style="display: none;" />
+        </div>
+      </section>
+
+      <!-- Content Sending Settings -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionContentSending">Content Sending</h2>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelSourceUrlPlacement">Source URL Placement</div>
+            <div class="setting-description" data-i18n="descSourceUrlPlacement">
+              Choose where to place the source URL when sending selected text or page content to AI providers
+            </div>
+          </div>
+          <div class="setting-control">
+            <select id="source-url-placement-select">
+              <option value="none" data-i18n="urlPlacementNone">Don't include URL</option>
+              <option value="end" data-i18n="urlPlacementEnd">At end (after content)</option>
+              <option value="beginning" data-i18n="urlPlacementBeginning">At beginning (before content)</option>
+            </select>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- T056-T064: Data Management -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionDataManagement">Data Management</h2>
+
+        <div class="data-stats" id="data-stats">
+          <div class="data-stat-item">
+            <span class="data-stat-label" data-i18n="statPrompts">Prompts</span>
+            <span class="data-stat-value" id="stat-prompts">0</span>
+          </div>
+          <div class="data-stat-item">
+            <span class="data-stat-label" data-i18n="statStorageUsed">Storage Used</span>
+            <span class="data-stat-value" id="stat-storage">~0 KB</span>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelExportData">Export Data</div>
+            <div class="setting-description" data-i18n="descExportData">Download all prompts and settings as JSON</div>
+          </div>
+          <div class="setting-control">
+            <button class="btn btn-secondary" id="export-btn" data-i18n="btnExport">Export</button>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelImportData">Import Data</div>
+            <div class="setting-description" data-i18n="descImportData">Restore prompts and settings from JSON file</div>
+          </div>
+          <div class="setting-control">
+            <input type="file" id="import-file" accept=".json" style="display: none;" />
+            <button class="btn btn-secondary" id="import-btn" data-i18n="btnImport">Import</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Danger Zone -->
+      <section class="section section-danger">
+        <h2 class="section-title section-title--danger" data-i18n="sectionDangerZone">Danger Zone</h2>
+        <p class="section-description section-description--danger" data-i18n="descDangerZone">
+          These actions cannot be undone. Use with caution.
+        </p>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelClearPrompts">Clear Prompts</div>
+            <div class="setting-description" data-i18n="descClearPrompts">Delete all prompts from your library</div>
+          </div>
+          <div class="setting-control">
+            <button class="btn btn-danger" id="clear-prompts-btn" data-i18n="btnClear">Clear</button>
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <div class="setting-label" data-i18n="labelResetSettings">Reset Settings</div>
+            <div class="setting-description" data-i18n="descResetSettings">Reset all settings to defaults</div>
+          </div>
+          <div class="setting-control">
+            <button class="btn btn-danger" id="reset-settings-btn" data-i18n="btnReset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section class="section">
+        <h2 class="section-title" data-i18n="sectionAbout">About</h2>
+
+        <div class="about-info">
+          <div class="version-display">
+            <div class="version" id="version">Version 1.0.0</div>
+            <div class="commit-hash" id="commit-hash" style="display: none;"></div>
+          </div>
+
+          <p class="about-description" data-i18n="descAbout1">
+            With PrismCanvas, send unified prompts, role-locked reference images, and director parameters to ChatGPT and Gemini in parallel, inspect details at 800% zoom, and continue in the chat you choose.
+          </p>
+          <p class="about-footnote" data-i18n="descAbout2">
+            Open-source multi-model AI visual creation workbench released under the MIT License.
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

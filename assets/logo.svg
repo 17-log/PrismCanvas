@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF6FF"/>
+      <stop offset="52%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#EDE9FE"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="50%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <linearGradient id="beamIn" x1="56" y1="276" x2="176" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="rayTop" x1="274" y1="214" x2="444" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="rayMid" x1="292" y1="256" x2="452" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="rayBot" x1="274" y1="298" x2="444" y2="364" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="prismLeft" x1="126" y1="120" x2="226" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <linearGradient id="prismRight" x1="224" y1="120" x2="332" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fresh Airy Glacier-Sky Squircle -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgGrad)"/>
+  <rect x="20" y="20" width="472" height="472" rx="108" stroke="url(#rimGrad)" stroke-width="8"/>
+
+  <!-- Incoming Sky Beam -->
+  <path d="M58 278 L168 250" stroke="url(#beamIn)" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- Refracted Multi-Panel Rays + Crisp Canvas Cards -->
+  <path d="M274 214 L390 158" stroke="url(#rayTop)" stroke-width="22" stroke-linecap="round"/>
+  <rect x="386" y="118" width="62" height="62" rx="16" fill="url(#rayTop)"/>
+
+  <path d="M294 256 L390 256" stroke="url(#rayMid)" stroke-width="22" stroke-linecap="round"/>
+  <rect x="386" y="225" width="62" height="62" rx="16" fill="url(#rayMid)"/>
+
+  <path d="M274 298 L390 354" stroke="url(#rayBot)" stroke-width="22" stroke-linecap="round"/>
+  <rect x="386" y="332" width="62" height="62" rx="16" fill="url(#rayBot)"/>
+
+  <!-- Faceted Glacier Crystal Prism -->
+  <polygon points="220,108 106,374 220,344" fill="url(#prismLeft)"/>
+  <polygon points="220,108 334,374 220,344" fill="url(#prismRight)"/>
+  <polygon points="106,374 220,344 334,374 220,400" fill="#0284C7" fill-opacity="0.22"/>
+  <polygon points="220,108 106,374 220,400 334,374" stroke="#0284C7" stroke-opacity="0.88" stroke-width="10" stroke-linejoin="round"/>
+  <line x1="220" y1="108" x2="220" y2="398" stroke="#0369A1" stroke-opacity="0.72" stroke-width="8" stroke-linecap="round"/>
+</svg>
