@@ -37,13 +37,13 @@
   const FALLBACK_EDITOR_SELECTOR =
     'textarea:not([readonly]):not([disabled]), [contenteditable="true"][role="textbox"], .ProseMirror[contenteditable="true"], [data-lexical-editor="true"][contenteditable="true"], .cm-content[contenteditable="true"], [contenteditable="true"]';
   const TURN_OR_GALLERY_BOUNDARY =
-    '[data-message-author-role], [data-turn], [data-user-message-bubble], [class~="group/user-message"], [data-response-body], [data-testid^="conversation-turn-"], [data-testid="generated-image-gallery"], [data-testid="generated-image-preview"], [data-prismcanvas-image-studio-bar], article';
+    '[data-message-author-role], [data-turn], [data-user-message-bubble], [class~="group/user-message"], [data-response-body], [data-testid^="conversation-turn-"], [data-testid="generated-image-gallery"], [data-testid="generated-image-preview"], [data-testid*="image-library"], [data-testid*="media-grid"], [data-prismcanvas-image-studio-bar], article, figure';
   const EXCLUDED_EDITOR_AREA =
     `nav, aside, header, [role="navigation"], [data-testid*="sidebar"], ${TURN_OR_GALLERY_BOUNDARY}`;
   const CONTROL_SELECTOR = 'button, [role="button"], input[type="submit"]';
-  const SEND_ID = /(?:^|[-_])(?:send|submit|run)(?:[-_](?:prompt|message|task|button|btn))?$/i;
+  const SEND_ID = /(?:^|[-_])(?:send|submit|run|create|generate)(?:[-_](?:prompt|message|task|image|button|btn))?$/i;
   const SEND_LABEL =
-    /^(?:send(?: (?:message|prompt|to (?:chatgpt|codex)))?|submit(?: (?:message|prompt|task))?|ask(?: (?:chatgpt|codex))?|run(?: task)?|start(?: task)?|create task|发送(?:消息|提示(?:词)?|给\s*chatgpt)?|傳送(?:訊息|提示(?:詞)?)?|提交(?:消息|提示|任务|任務)?|开始(?:构建|任务)|開始(?:構建|任務)|运行(?:任务)?|送信|メッセージを送信|보내기|enviar|envoyer|senden|invia|отправить)(?:\s*\((?:enter|return|回车|換行)\))?$/i;
+    /^(?:send(?: (?:message|prompt|to (?:chatgpt|codex)))?|submit(?: (?:message|prompt|task))?|create(?: (?:an? )?image)?|generate(?: (?:an? )?image)?|ask(?: (?:chatgpt|codex))?|run(?: task)?|start(?: task)?|create task|发送(?:消息|提示(?:词)?|给\s*chatgpt)?|傳送(?:訊息|提示(?:詞)?)?|提交(?:消息|提示|任务|任務)?|创建(?:新)?(?:图像|图片)?|生成(?:新)?(?:图像|图片)?|开始(?:构建|任务)|開始(?:構建|任務)|运行(?:任务)?|送信|メッセージを送信|보내기|enviar|envoyer|senden|invia|отправить)(?:\s*\((?:enter|return|回车|換行)\))?$/i;
   const NON_SEND_LABEL =
     /stop|cancel|voice|audio|speech|microphone|mic\b|dictat|listen|record|attach(?:ment)?|upload|add files?|plus|model|mode|cloud|branch|repo|environment|search|new chat|regenerate|try again|停止|取消|语音|語音|音频|麦克风|麥克風|听写|聽寫|录音|錄音|附件|上传|上傳|添加|模型|模式|云端|雲端|分支|仓库|倉庫|搜索|新聊天|新建|重新生成|重试/i;
   const NON_SEND_TESTID =

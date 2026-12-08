@@ -1717,6 +1717,27 @@
   "workspaceRegenerateImage": {
     "message": "重新生成"
   },
+  "workspaceHistory": {
+    "message": "历史记录"
+  },
+  "workspaceHistoryShort": {
+    "message": "历史"
+  },
+  "workspaceHistoryTitle": {
+    "message": "回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)"
+  },
+  "workspaceChatgptImagesMode": {
+    "message": "图像"
+  },
+  "workspaceChatgptChatMode": {
+    "message": "对话"
+  },
+  "workspaceChatgptImagesModeTitle": {
+    "message": "当前：ChatGPT 图像生图模式（保留左下角重新生成）；点击切换普通对话"
+  },
+  "workspaceChatgptChatModeTitle": {
+    "message": "当前：ChatGPT 普通对话模式；点击切回图像生图模式"
+  },
   "appBrandSubtitle": {
     "message": "棱镜画坊 · AI STUDIO"
   }

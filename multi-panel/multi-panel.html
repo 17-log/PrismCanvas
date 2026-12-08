@@ -79,6 +79,12 @@
             <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
             <span class="btn-text" data-i18n="workspaceNewAll">New chats</span>
           </button>
+          <button id="workspace-history-btn" type="button" class="toolbar-btn workspace-action workspace-history-btn"
+            data-i18n-title="workspaceHistoryTitle" data-i18n-aria="workspaceHistoryTitle" title="回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)">
+            <svg class="history-svg-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
+            <span class="btn-text" data-i18n="workspaceHistory">历史记录</span>
+            <span id="workspace-history-count" class="workspace-history-count" hidden>0</span>
+          </button>
           <button id="layout-btn" type="button" class="toolbar-btn workspace-action"
             data-i18n-title="workspaceLayout" data-i18n-aria="workspaceLayout" title="Layout">
             <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
@@ -407,6 +413,12 @@
             <button id="prompt-library-btn" type="button" class="input-btn" data-i18n-title="workspacePromptLibrary" data-i18n-aria="workspacePromptLibrary">
               <span class="material-symbols-outlined" aria-hidden="true">star</span>
               <span class="btn-text" data-i18n="workspacePromptLibrary">Prompts</span>
+            </button>
+            <button id="composer-history-btn" type="button" class="input-btn workspace-history-trigger"
+              data-i18n-title="workspaceHistoryTitle" data-i18n-aria="workspaceHistoryTitle" title="回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)">
+              <svg class="history-svg-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
+              <span class="btn-text" data-i18n="workspaceHistoryShort">历史</span>
+              <span id="composer-history-count" class="workspace-director-badge" hidden>0</span>
             </button>
             <button id="workspace-composer-size-btn" type="button" class="input-btn workspace-composer-size-btn"
               data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，放大创作输入区 (Alt+I)">
@@ -985,6 +997,54 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Batch & Multi-Window Session History Slide-Over Drawer -->
+  <div id="workspace-history-modal" class="history-drawer-modal" hidden role="dialog" aria-modal="true" aria-labelledby="history-drawer-title">
+    <div class="history-drawer-backdrop"></div>
+    <aside class="history-drawer-panel">
+      <header class="history-drawer-header">
+        <div class="history-drawer-title-group">
+          <div class="history-drawer-title-row">
+            <svg class="history-drawer-icon" viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
+            <h3 id="history-drawer-title">创作历史记录</h3>
+            <kbd class="history-shortcut-kbd">Alt+H</kbd>
+          </div>
+          <p id="history-drawer-summary" class="history-drawer-summary">自动记录每次单窗或批量生图的提示词、参考图与各窗口会话链接</p>
+        </div>
+        <div class="history-drawer-header-actions">
+          <button type="button" id="history-clear-btn" class="history-clear-btn" title="清理所有未标星收藏的历史记录">
+            <svg class="history-svg-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2.5 4 13.5 4"/><path d="M5.5 4V2.7a.9.9 0 0 1 .9-.9h3.2a.9.9 0 0 1 .9.9V4m1.5 0-.6 9.1a1.2 1.2 0 0 1-1.2 1.1H5.8a1.2 1.2 0 0 1-1.2-1.1L4 4"/></svg>
+            <span>清理未收藏</span>
+          </button>
+          <button type="button" id="history-close-btn" class="history-close-btn" aria-label="关闭历史记录">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="history-drawer-controls">
+        <div class="history-search-wrap">
+          <svg class="history-search-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.6"/><line x1="10.7" y1="10.7" x2="13.8" y2="13.8"/></svg>
+          <input type="search" id="history-search-input" placeholder="搜索历史提示词、导演参数、参考图或模型窗口…" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="history-filter-tabs" role="tablist" aria-label="历史记录筛选">
+          <button type="button" class="history-filter-tab" data-filter="all" role="tab" aria-selected="true">全部批次</button>
+          <button type="button" class="history-filter-tab" data-filter="with-sessions" role="tab" aria-selected="false">可回溯会话</button>
+          <button type="button" class="history-filter-tab" data-filter="with-refs" role="tab" aria-selected="false">含参考图</button>
+          <button type="button" class="history-filter-tab" data-filter="starred" role="tab" aria-selected="false">★ 收藏</button>
+        </div>
+      </div>
+
+      <div class="history-drawer-body">
+        <div id="history-drawer-list" class="history-drawer-list"></div>
+        <div id="history-drawer-empty" class="history-drawer-empty" hidden>
+          <svg class="history-empty-icon" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8L3.8 8.5"/><polyline points="3.8 4 3.8 8.5 8.3 8.5"/><polyline points="12 7.5 12 12 15.4 14"/></svg>
+          <p class="history-empty-title">暂无历史创作批次</p>
+          <p class="history-empty-sub">每次发送生图（含多窗批量、A/B/C 方案并发、参考图角色锁定）都会自动保存在此；即使点击「新建对话」也可随时回溯改词或恢复原会话续聊。</p>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <script type="module" src="multi-panel.js"></script>

@@ -32,6 +32,7 @@ import {
 } from '../modules/studio-prompt-optimizer.js';
 import { createReferenceImageEditor } from '../modules/studio-image-editor.js';
 import { createOutputComparator } from '../modules/studio-comparator.js';
+import { createStudioBatchHistoryController } from '../modules/studio-batch-history.js';
 import {
   getProviderById,
   getEnabledProviders,
@@ -222,6 +223,7 @@ let workspaceComposerCustomHeight = 0; // User-dragged height in balanced mode (
 let workspaceComposeSplitHeight = 0; // Optional user-dragged height override while in compose stage
 let workspaceRefEditor = null;
 let workspaceComparator = null;
+let workspaceBatchHistory = null;
 let activeRolePickerAttachmentId = null;
 const pendingImageCollectWaiters = new Map(); // requestId -> { resolve, timer }
 let pendingAttachments = 0;
@@ -487,6 +489,10 @@ function focusUnifiedInput({ force = false } = {}) {
 }
 
 function isFocusInOpenModal() {
+  const historyDrawer = document.getElementById('workspace-history-modal');
+  if (historyDrawer && !historyDrawer.hidden) return true;
+  const comparator = document.getElementById('workspace-comparator-modal');
+  if (comparator && !comparator.hidden) return true;
   const modal = document.activeElement?.closest?.('.modal');
   return Boolean(modal) && modal.style.display !== 'none';
 }
@@ -581,7 +587,20 @@ function getPanelGeminiAccountIndex(panel) {
   );
 }
 
+function normalizeChatgptEntryMode(mode) {
+  return mode === 'chat' ? 'chat' : 'images';
+}
+
+function getChatgptEntryUrl(mode) {
+  return normalizeChatgptEntryMode(mode) === 'chat'
+    ? 'https://chatgpt.com/'
+    : 'https://chatgpt.com/images';
+}
+
 function getTemporaryChatNormalUrl(providerId, panel = null) {
+  if (providerId === 'chatgpt') {
+    return getChatgptEntryUrl(panel?.chatgptEntryMode);
+  }
   const geminiAccountIndex = panel ? getPanelGeminiAccountIndex(panel) : currentGeminiAccountIndex;
   if (isGeminiProvider(providerId) && geminiAccountIndex !== null) {
     return getGeminiTemporaryChatNormalUrl(geminiAccountIndex);
@@ -688,6 +707,13 @@ function getProviderFrameUrl(providerId, panelOrAccountIndex = undefined) {
 
   if (isTemporaryChatModeEnabled && isUrlDrivenTemporaryChatProvider(providerId)) {
     return getTemporaryChatUrl(providerId);
+  }
+
+  if (providerId === 'chatgpt') {
+    const entryMode = panelOrAccountIndex && typeof panelOrAccountIndex === 'object'
+      ? panelOrAccountIndex.chatgptEntryMode
+      : 'images';
+    return getChatgptEntryUrl(entryMode);
   }
 
   const geminiAccountIndex = panelOrAccountIndex && typeof panelOrAccountIndex === 'object'
@@ -812,10 +838,77 @@ function createGeminiAccountSelectElement(accountIndex = currentGeminiAccountInd
   return select;
 }
 
+function createChatgptEntryButtonElement(entryMode = 'images') {
+  const normalized = normalizeChatgptEntryMode(entryMode);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'panel-chatgpt-entry-btn';
+  applyChatgptEntryButtonUi(btn, normalized);
+  return btn;
+}
+
+function applyChatgptEntryButtonUi(btn, entryMode) {
+  if (!btn) return;
+  const normalized = normalizeChatgptEntryMode(entryMode);
+  const isImages = normalized === 'images';
+  const label = isImages
+    ? getLocalizedText('workspaceChatgptImagesMode', '图像')
+    : getLocalizedText('workspaceChatgptChatMode', '对话');
+  const title = isImages
+    ? getLocalizedText('workspaceChatgptImagesModeTitle', '当前：ChatGPT 图像生图模式（保留左下角重新生成）；点击切换普通对话')
+    : getLocalizedText('workspaceChatgptChatModeTitle', '当前：ChatGPT 普通对话模式；点击切回图像生图模式');
+  btn.dataset.entryMode = normalized;
+  btn.setAttribute('aria-pressed', String(isImages));
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
+  const svgIcon = isImages
+    ? '<svg class="chatgpt-entry-svg" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2.2"/><circle cx="5.6" cy="6" r="1.1"/><path d="m2.6 11.8 3.4-3.1 2.5 2.2 2-1.8 3 2.7"/></svg>'
+    : '<svg class="chatgpt-entry-svg" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2h11a1.3 1.3 0 0 1 1.3 1.3v6a1.3 1.3 0 0 1-1.3 1.3H6.2l-3.2 2.4v-2.4h-.5a1.3 1.3 0 0 1-1.3-1.3v-6a1.3 1.3 0 0 1 1.3-1.3Z"/></svg>';
+  btn.innerHTML = `${svgIcon}<span class="chatgpt-entry-label">${label}</span>`;
+}
+
+function syncPanelChatgptEntryControl(panel) {
+  if (!panel || panel.providerId !== 'chatgpt') return;
+  const btn = document.getElementById(panel.id)?.querySelector('.panel-chatgpt-entry-btn');
+  if (btn) {
+    applyChatgptEntryButtonUi(btn, panel.chatgptEntryMode);
+  }
+}
+
+async function setPanelChatgptEntryMode(panel, nextMode, { reload = true } = {}) {
+  if (!panel || panel.providerId !== 'chatgpt' || broadcastGate.isActive() || workspaceBatchPending) return;
+  const normalized = normalizeChatgptEntryMode(nextMode);
+  panel.chatgptEntryMode = normalized;
+  panel.pendingImagesSidebarActivate = normalized === 'images';
+  syncPanelChatgptEntryControl(panel);
+  scheduleWorkspaceSave();
+  if (reload) {
+    if (!isPanelPendingCleanupBlocked(panel)) {
+      setWorkspacePanelStatus(panel, 'preparing');
+    }
+    await Promise.race([
+      snapshotPanelOutputsToHistory([panel]),
+      new Promise((resolve) => setTimeout(resolve, 180))
+    ]);
+    forgetWorkspaceConversation(panel);
+    if (!isPanelPendingCleanupBlocked(panel)) {
+      beginWorkspaceFreshChat(panel);
+      panel.modeToApply = isTemporaryChatModeEnabled ? null : panel.nativeModePreference;
+      reloadPanelIframe(panel, getProviderFrameUrl('chatgpt', panel));
+    }
+    showToast(
+      normalized === 'images'
+        ? `已将 ${getPanelLabel(panel)} 切换为「图像」生图模式（保留左下角重新生成）`
+        : `已将 ${getPanelLabel(panel)} 切换为普通「对话」模式`
+    );
+  }
+}
+
 function populatePanelHeaderRight(
   headerRightEl,
   providerId,
-  geminiAccountIndex = currentGeminiAccountIndex
+  geminiAccountIndex = currentGeminiAccountIndex,
+  chatgptEntryMode = 'images'
 ) {
   const children = [];
   if (WORKSPACE_WEB_PROVIDERS.includes(providerId)) {
@@ -837,6 +930,9 @@ function populatePanelHeaderRight(
     mode.disabled = true;
     mode.hidden = true;
     children.push(mode);
+  }
+  if (providerId === 'chatgpt') {
+    children.push(createChatgptEntryButtonElement(chatgptEntryMode));
   }
   if (isGoogleProvider(providerId)) {
     children.push(createGoogleModeSelectElement());
@@ -1150,7 +1246,8 @@ function getSupportedConversationUrl(providerId, rawUrl) {
   const url = new URL(rawUrl);
   if (url.username || url.password || url.port) return null;
   if (providerId === 'chatgpt' &&
-      (/^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i.test(url.pathname) ||
+      (/^\/(?:(?:g\/[^/]+|work|images)\/)?c\/[a-z0-9-]+\/?$/i.test(url.pathname) ||
+       /^\/images\/(?!create\/?$)[a-z0-9_-]{4,}\/?$/i.test(url.pathname) ||
        /^\/codex\/(?:(?:tasks|c|s|runs)\/)?[a-z0-9_-]{3,}\/?$/i.test(url.pathname)) &&
       url.searchParams.get('temporary-chat') !== 'true') {
     return url.href;
@@ -1226,10 +1323,21 @@ function bindPanelHeaderActions(panelId) {
   }
 
   const newChat = panelEl.querySelector('.panel-new-chat-btn');
-  newChat?.addEventListener('click', () => {
+  newChat?.addEventListener('click', async () => {
     if (broadcastGate.isActive() || workspaceBatchPending) return;
+    if (!isPanelPendingCleanupBlocked(panel)) {
+      setWorkspacePanelStatus(panel, 'preparing');
+    }
+    await Promise.race([
+      snapshotPanelOutputsToHistory([panel]),
+      new Promise((resolve) => setTimeout(resolve, 180))
+    ]);
     startFreshChatForPanel(panel);
     focusUnifiedInput({ force: true });
+  });
+  panelEl.querySelector('.panel-chatgpt-entry-btn')?.addEventListener('click', () => {
+    const nextMode = normalizeChatgptEntryMode(panel.chatgptEntryMode) === 'chat' ? 'images' : 'chat';
+    void setPanelChatgptEntryMode(panel, nextMode, { reload: true });
   });
   panelEl.querySelector('.panel-expand-btn')?.addEventListener('click', () => {
     togglePanelBigScreen(panel.id);
@@ -1806,6 +1914,17 @@ function handleProviderStatusMessage(event) {
       panel.bridgeDocumentId = data.documentId;
       finishPanelFrameLoad(panel, panel.iframe.parentElement.querySelector('.panel-loading'));
       enableWorkspacePreview(panel);
+      if (panel.providerId === 'chatgpt' && panel.pendingImagesSidebarActivate) {
+        panel.pendingImagesSidebarActivate = false;
+        try {
+          const parsedUrl = new URL(data.url);
+          if ((parsedUrl.pathname || '/') === '/') {
+            postToPanelFrame(panel, { type: 'PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES', context: 'multi-panel' });
+          }
+        } catch {
+          // Ignore URL parse error
+        }
+      }
       dispatchWorkspaceFreshReset(panel, data);
       verifyWorkspaceReceipt(panel, data.url);
       break;
@@ -1864,6 +1983,11 @@ function handleProviderStatusMessage(event) {
       if ((panel.currentUrl || previousUrl) && panel.savedConversationUrl !== panel.currentUrl) {
         panel.savedConversationUrl = panel.currentUrl;
         scheduleWorkspaceSave();
+      }
+      if (panel.currentUrl) {
+        void workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+          conversationUrl: panel.currentUrl
+        });
       }
       updateWorkspaceOpenLabel(panel);
       if (isGeminiProvider(panel.providerId)) {
@@ -2389,6 +2513,7 @@ function serializeWorkspacePanel(panel) {
     providerId: panel.providerId,
     instanceNumber: panel.instanceNumber,
     ...(isGeminiProvider(panel.providerId) ? { geminiAccountIndex: getPanelGeminiAccountIndex(panel) } : {}),
+    ...(panel.providerId === 'chatgpt' ? { chatgptEntryMode: normalizeChatgptEntryMode(panel.chatgptEntryMode) } : {}),
     ...(panel.savedConversationUrl ? { conversationUrl: panel.savedConversationUrl } : {}),
     ...(persistedMode ? { nativeModePreference: persistedMode } : {}),
     ...(panel.selected === false ? { selected: false } : {})
@@ -2521,7 +2646,7 @@ function getPanelLabel(panel) {
 }
 
 async function addPanel(providerId, {
-  saveConfig = true, geminiAccountIndex, id, instanceNumber, conversationUrl, nativeModePreference, selected = true
+  saveConfig = true, geminiAccountIndex, chatgptEntryMode, id, instanceNumber, conversationUrl, nativeModePreference, selected = true
 } = {}) {
   if (saveConfig && broadcastGate.isActive()) return;
   // Sync before the capacity check so no await separates the check from the
@@ -2567,6 +2692,9 @@ async function addPanel(providerId, {
       geminiAccountIndex !== undefined ? geminiAccountIndex : currentGeminiAccountIndex
     )
     : DEFAULT_GEMINI_ACCOUNT_INDEX;
+  const resolvedChatgptEntryMode = providerId === 'chatgpt'
+    ? normalizeChatgptEntryMode(chatgptEntryMode)
+    : 'images';
 
   const panelGrid = document.getElementById('panel-grid');
 
@@ -2629,7 +2757,7 @@ async function addPanel(providerId, {
 
   const headerRightEl = document.createElement('div');
   headerRightEl.className = 'panel-header-right';
-  populatePanelHeaderRight(headerRightEl, providerId, resolvedGeminiAccountIndex);
+  populatePanelHeaderRight(headerRightEl, providerId, resolvedGeminiAccountIndex, resolvedChatgptEntryMode);
 
   headerEl.append(headerLeftEl, headerRightEl);
 
@@ -2642,7 +2770,11 @@ async function addPanel(providerId, {
 
   const iframe = document.createElement('iframe');
   iframe.title = label;
-  const initialFrameUrl = restoredConversation || getProviderFrameUrl(providerId, resolvedGeminiAccountIndex);
+  const initialFrameUrl = restoredConversation || getProviderFrameUrl(providerId, {
+    providerId,
+    geminiAccountIndex: resolvedGeminiAccountIndex,
+    chatgptEntryMode: resolvedChatgptEntryMode
+  });
   iframe.setAttribute(
     'sandbox',
     'allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads'
@@ -2658,6 +2790,8 @@ async function addPanel(providerId, {
     id: panelId,
     providerId,
     geminiAccountIndex: resolvedGeminiAccountIndex,
+    chatgptEntryMode: resolvedChatgptEntryMode,
+    lastHistoryBatchId: null,
     iframe,
     instanceNumber: number,
     selected: selected !== false,
@@ -2823,7 +2957,8 @@ async function switchPanelProvider(panelId, newProviderId) {
   headerIcon.dataset.providerId = provider.id;
   headerIcon.setAttribute('alt', provider.name);
   syncPanelCustomOriginBadge(panelEl, headerLeft, headerName, newProviderId);
-  populatePanelHeaderRight(headerRight, newProviderId, nextGeminiAccountIndex);
+  const nextChatgptEntryMode = newProviderId === 'chatgpt' ? 'images' : 'images';
+  populatePanelHeaderRight(headerRight, newProviderId, nextGeminiAccountIndex, nextChatgptEntryMode);
 
   // Update iframe
   const iframe = panelEl.querySelector('iframe');
@@ -2837,6 +2972,7 @@ async function switchPanelProvider(panelId, newProviderId) {
   panel.nativeModeAvailable = false;
   panel.nativeModePreference = null;
   panel.modeToApply = null;
+  panel.chatgptEntryMode = nextChatgptEntryMode;
   panel.providerId = newProviderId;
   panel.instanceNumber = getPanelInstanceNumber(newProviderId, undefined, panel.id);
   const nextLabel = getPanelLabel(panel);
@@ -3659,6 +3795,38 @@ export async function broadcastMessage(text, autoSubmit = true, targetPanel = nu
     lastWorkspaceSend = batch;
     lastSentDraft = { text: batch.rawText ?? effectiveText, attachments: [...attachments] };
     delete status.dataset.draftKey;
+    if (!retryBatch) {
+      batch.historyId = `batch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const directorSnapshot = {
+        frame: workspaceDirectorState.frame || null,
+        lighting: workspaceDirectorState.lighting || null,
+        guard: Array.isArray(workspaceDirectorState.guard) ? [...workspaceDirectorState.guard] : [],
+        custom: Array.isArray(workspaceDirectorState.custom) ? [...workspaceDirectorState.custom] : [],
+        labels: getDirectorSummaryLabels(workspaceDirectorState)
+      };
+      for (const p of targetPanels) {
+        p.lastHistoryBatchId = batch.historyId;
+      }
+      void workspaceBatchHistory?.recordBatchStart({
+        id: batch.historyId,
+        rawText: text,
+        compiledText: effectiveText,
+        variantPrompts: normalizedVariants,
+        directorState: directorSnapshot,
+        attachments,
+        panels: targetPanels.map((p, idx) => ({
+          panelId: p.id,
+          providerId: p.providerId,
+          instanceNumber: p.instanceNumber,
+          label: getPanelLabel(p),
+          chatgptEntryMode: normalizeChatgptEntryMode(p.chatgptEntryMode),
+          panelPrompt: batch.panelTexts?.get(p.id)
+            ?? (normalizedVariants ? normalizedVariants[idx % normalizedVariants.length] : effectiveText),
+          state: 'working',
+          conversationUrl: p.currentUrl || p.savedConversationUrl || ''
+        }))
+      });
+    }
   } else {
     status.dataset.draftKey = draftKey;
   }
@@ -3776,11 +3944,24 @@ export async function broadcastMessage(text, autoSubmit = true, targetPanel = nu
         setWorkspacePanelStatus(panel, delivery.state, delivery.confirmed ? '' : delivery.clicked ? 'submission-unconfirmed' : 'injection-error');
       } finally {
         if (panel.workspaceRequestId === requestId) panel.workspaceRequestId = null;
+        if (batch?.historyId) {
+          void workspaceBatchHistory?.updateBatchPanelSession(batch.historyId, panel.id, {
+            state: delivery.state,
+            conversationUrl: panel.currentUrl || panel.savedConversationUrl || ''
+          });
+        }
         if (batch) renderWorkspaceSendFeedback(batch);
       }
     }));
 
     if (batch) {
+      if (batch.historyId && !activeBroadcastCancelled) {
+        const snapshotBatchId = batch.historyId;
+        const snapshotTargets = [...targetPanels];
+        setTimeout(() => {
+          void snapshotPanelOutputsToHistory(snapshotTargets, snapshotBatchId);
+        }, 1600);
+      }
       // Restore focus gently once delivery has settled if no modal/menu is open.
       if (!activeBroadcastCancelled) {
         focusUnifiedInput({ force: false });
@@ -5084,12 +5265,21 @@ function createDocumentPreviewChip(doc) {
 }
 
 // Create new chat for all panels
-function newChatAllProviders() {
+async function newChatAllProviders() {
   if (broadcastGate.isActive() || workspaceBatchPending) return;
   const newChatBtn = document.getElementById('new-chat-btn');
 
-  // Disable button during operation
+  // Disable button and mark preparing synchronously so UI/callers see immediate feedback
   newChatBtn.disabled = true;
+  panels.forEach((panel) => {
+    if (!isPanelPendingCleanupBlocked(panel) && WORKSPACE_WEB_PROVIDERS.includes(panel.providerId)) {
+      setWorkspacePanelStatus(panel, 'preparing');
+    }
+  });
+  await Promise.race([
+    snapshotPanelOutputsToHistory(panels),
+    new Promise((resolve) => setTimeout(resolve, 180))
+  ]);
   clearSharedDraft();
 
   if (isTemporaryChatModeEnabled) {
@@ -6366,6 +6556,16 @@ function showPanelOverflowMenu(panelId, anchorBtn) {
     menu.appendChild(btn);
   };
 
+  if (panel.providerId === 'chatgpt') {
+    const isImages = normalizeChatgptEntryMode(panel.chatgptEntryMode) === 'images';
+    addMenuItem(
+      isImages ? 'add_comment' : 'photo_camera',
+      isImages ? '切换为普通「对话」模式' : '切换为「图像」生图模式（保留重新生成）',
+      () => void setPanelChatgptEntryMode(panel, isImages ? 'chat' : 'images', { reload: true }),
+      { disabled: broadcastGate.isActive() || workspaceBatchPending }
+    );
+  }
+
   addMenuItem(
     'refresh',
     getLocalizedText('workspaceRefreshChat', 'Refresh this chat'),
@@ -6992,6 +7192,12 @@ async function handleUseGeneratedImageAsReference(panel, payload) {
     showToast('未能提取该成品图，请先下载后再拖入参考图栏');
     return;
   }
+  if (panel) {
+    void workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+      conversationUrl: panel.currentUrl || panel.savedConversationUrl || resolved.conversationUrl || '',
+      outputDataUrl: resolved.dataUrl
+    });
+  }
   const panelLabel = panel ? getPanelLabel(panel) : 'AI';
   const ext = resolved.mimeType === 'image/jpeg' ? '.jpg' : resolved.mimeType === 'image/webp' ? '.webp' : '.png';
   const safeBase = panelLabel.replace(/[^\w\u4e00-\u9fa5-]+/g, '_').replace(/^_+|_+$/g, '') || 'generated';
@@ -7076,6 +7282,12 @@ async function handleZoomGeneratedImage(panel, payload) {
     showToast('未能读取该高清图片，请稍后重试或点击原网页查看');
     return;
   }
+  if (panel) {
+    void workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+      conversationUrl: panel.currentUrl || panel.savedConversationUrl || resolved.conversationUrl || '',
+      outputDataUrl: resolved.dataUrl
+    });
+  }
   const panelLabel = panel ? getPanelLabel(panel) : 'AI';
   workspaceComparator.openSingleImage({
     panelId: panel?.id || 'single',
@@ -7122,6 +7334,12 @@ async function openWorkspaceComparator() {
         if (fetched?.dataUrl) {
           resolved.push(fetched);
         }
+      }
+      if (resolved[0]?.dataUrl) {
+        void workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+          conversationUrl: panel.currentUrl || panel.savedConversationUrl || resolved[0].conversationUrl || '',
+          outputDataUrl: resolved[0].dataUrl
+        });
       }
       return {
         panelId: panel.id,
@@ -9475,6 +9693,258 @@ function initVisualStudioTools() {
       togglePanelBigScreen(selected[0].id);
     }
   });
+
+  // 7) Persistent Batch & Multi-Window Session History Drawer (Alt+H)
+  workspaceBatchHistory = createStudioBatchHistoryController({
+    showToast,
+    onLoadToComposer: (entry) => {
+      loadHistoryBatchIntoComposer(entry);
+    },
+    onRestoreSessions: (entry) => {
+      void restoreAllHistorySessions(entry);
+    },
+    onRestoreSinglePanelSession: (panelSlot, entry) => {
+      void restoreSinglePanelHistorySession(panelSlot, entry);
+    },
+    onResendBatch: (entry) => {
+      resendHistoryBatch(entry);
+    },
+    onOpenExternalUrl: (url) => {
+      if (!url) return;
+      if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
+        void chrome.tabs.create({ url });
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+    }
+  });
+  void workspaceBatchHistory.init();
+  document.getElementById('workspace-history-btn')?.addEventListener('click', () => {
+    workspaceBatchHistory?.toggle();
+  });
+  document.getElementById('composer-history-btn')?.addEventListener('click', () => {
+    workspaceBatchHistory?.toggle();
+  });
+}
+
+async function snapshotPanelOutputsToHistory(targetPanels = panels, explicitBatchId = null) {
+  if (!workspaceBatchHistory) return;
+  const candidates = (targetPanels || []).filter(
+    (p) => p && panels.includes(p) && WORKSPACE_WEB_PROVIDERS.includes(p.providerId) && p.bridgeReady
+  );
+  if (candidates.length === 0) return;
+  await Promise.all(
+    candidates.map(async (panel) => {
+      const batchId = explicitBatchId || panel.lastHistoryBatchId || workspaceBatchHistory.getLatestBatchId();
+      if (!batchId) return;
+      try {
+        const rawImages = await collectGeneratedImagesFromPanel(panel, 1);
+        const latest = rawImages?.[0] ? await resolveGeneratedImageDataUrl(rawImages[0]) : null;
+        const convUrl = panel.currentUrl || panel.savedConversationUrl || latest?.conversationUrl || '';
+        if (convUrl || latest?.dataUrl) {
+          await workspaceBatchHistory.updateBatchPanelSession(batchId, panel.id, {
+            conversationUrl: convUrl,
+            outputDataUrl: latest?.dataUrl || ''
+          });
+        }
+      } catch {
+        // Best-effort history thumbnail snapshot
+      }
+    })
+  );
+}
+
+function loadHistoryBatchIntoComposer(entry, { silentToast = false } = {}) {
+  if (!entry) return false;
+  if (broadcastGate.isActive()) {
+    showToast('当前正在发送中，请稍候再载入历史批次');
+    return false;
+  }
+  clearPromptAutocomplete();
+  const input = document.getElementById('unified-input');
+  const restoredText = (entry.rawText || entry.compiledText || '').trim();
+  if (input) {
+    input.value = restoredText;
+    workspaceTabAutocompleteState.dismissedDraft = restoredText;
+  }
+
+  if (Array.isArray(entry.attachments)) {
+    const now = Date.now();
+    uploadedAttachments = entry.attachments
+      .filter((att) => att && (att.dataUrl || att.kind === 'document'))
+      .slice(0, MAX_ATTACHMENT_COUNT)
+      .map((att, idx) => ({
+        id: `${now}_hist_${idx}_${Math.random().toString(36).slice(2, 8)}`,
+        kind: att.kind || 'image',
+        name: att.name || `history-ref-${idx + 1}.png`,
+        type: att.type || 'image/png',
+        ext: att.ext || '.png',
+        size: att.size || (typeof att.dataUrl === 'string' ? Math.round((att.dataUrl.length * 3) / 4) : 0),
+        dataUrl: att.dataUrl || '',
+        originalDataUrl: att.dataUrl || '',
+        role: att.role && REFERENCE_ROLE_MAP[att.role] ? att.role : 'none',
+        annotated: false,
+        paddedRatio: 'orig',
+        ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : {})
+      }));
+  } else {
+    uploadedAttachments = [];
+  }
+
+  const nextDirector = createEmptyDirectorState();
+  if (entry.directorState && typeof entry.directorState === 'object') {
+    nextDirector.frame = entry.directorState.frame || null;
+    nextDirector.lighting = entry.directorState.lighting || null;
+    nextDirector.guard = Array.isArray(entry.directorState.guard) ? [...entry.directorState.guard] : [];
+    nextDirector.custom = Array.isArray(entry.directorState.custom) ? [...entry.directorState.custom] : [];
+  }
+  workspaceDirectorState = nextDirector;
+
+  for (const [panelId, delivery] of workspaceDelivery.entries()) {
+    if (delivery && ['submitted', 'forwarded', 'filled'].includes(delivery.state)) {
+      workspaceDelivery.delete(panelId);
+    }
+  }
+
+  if (workspaceFocusComposerCollapsed) {
+    setFocusComposerCollapsed(false);
+  }
+  if (workspaceStageMode === 'review') {
+    setWorkspaceStage('balanced');
+  }
+  renderWorkspaceDirectorBar();
+  renderAttachmentPreviews();
+  renderWorkspaceModifierHint();
+  resizeTextarea();
+  updateWorkspaceComposer();
+  focusUnifiedInput({ force: true });
+  if (!silentToast) {
+    showToast('已载入历史批次（含提示词、参考图角色锁定与导演参数），修改后可直接发送');
+  }
+  return true;
+}
+
+async function restoreSinglePanelHistorySession(
+  panelSlot,
+  entry,
+  { usedPanelIds = null, focusComposer = true, toast = true } = {}
+) {
+  if (!panelSlot?.conversationUrl) return null;
+  if (broadcastGate.isActive() || workspaceBatchPending) {
+    if (toast) showToast('当前正在发送中，请稍候再恢复历史会话');
+    return null;
+  }
+
+  const isAvailable = (p) => p && (!usedPanelIds || !usedPanelIds.has(p.id));
+  let targetPanel = panels.find(
+    (p) => isAvailable(p) && p.id === panelSlot.panelId && p.providerId === panelSlot.providerId
+  );
+  if (!targetPanel) {
+    targetPanel = panels.find(
+      (p) =>
+        isAvailable(p) &&
+        p.providerId === panelSlot.providerId &&
+        p.instanceNumber === panelSlot.instanceNumber
+    );
+  }
+  if (!targetPanel) {
+    targetPanel = panels.find((p) => isAvailable(p) && p.providerId === panelSlot.providerId);
+  }
+
+  if (!targetPanel) {
+    if (panels.length >= MAX_PANELS) {
+      if (toast) showToast(`窗口数量已达上限 (${MAX_PANELS})，请先关闭一个窗口后再恢复`);
+      return null;
+    }
+    await addPanel(panelSlot.providerId, {
+      conversationUrl: panelSlot.conversationUrl,
+      chatgptEntryMode: panelSlot.chatgptEntryMode || 'images',
+      saveConfig: true
+    });
+    targetPanel = panels[panels.length - 1] || null;
+    if (targetPanel) {
+      targetPanel.lastHistoryBatchId = entry?.id || targetPanel.lastHistoryBatchId;
+      usedPanelIds?.add(targetPanel.id);
+    }
+  } else {
+    usedPanelIds?.add(targetPanel.id);
+    await Promise.race([
+      snapshotPanelOutputsToHistory([targetPanel]),
+      new Promise((resolve) => setTimeout(resolve, 300))
+    ]);
+    clearTimeout(targetPanel.freshChatReset?.timer);
+    targetPanel.freshChatReset = null;
+    targetPanel.freshChatFailure = null;
+    if (targetPanel.providerId === 'chatgpt' && panelSlot.chatgptEntryMode) {
+      targetPanel.chatgptEntryMode = normalizeChatgptEntryMode(panelSlot.chatgptEntryMode);
+      syncPanelChatgptEntryControl(targetPanel);
+    }
+    targetPanel.lastHistoryBatchId = entry?.id || targetPanel.lastHistoryBatchId;
+    workspaceDelivery.delete(targetPanel.id);
+    setWorkspacePanelStatus(targetPanel);
+    reloadPanelIframe(targetPanel, panelSlot.conversationUrl);
+    targetPanel.savedConversationUrl = panelSlot.conversationUrl;
+    targetPanel.currentUrl = panelSlot.conversationUrl;
+    updateWorkspaceOpenLabel(targetPanel);
+    scheduleWorkspaceSave();
+  }
+
+  if (focusComposer && entry) {
+    const input = document.getElementById('unified-input');
+    if (input && !input.value.trim() && uploadedAttachments.length === 0) {
+      loadHistoryBatchIntoComposer(entry, { silentToast: true });
+    } else {
+      if (workspaceStageMode === 'review') setWorkspaceStage('balanced');
+      focusUnifiedInput({ force: true });
+    }
+  }
+  if (toast && targetPanel) {
+    showToast(`已将 ${getPanelLabel(targetPanel)} 切回历史会话，可继续多轮改图`);
+  }
+  return targetPanel;
+}
+
+async function restoreAllHistorySessions(entry) {
+  if (!entry || !Array.isArray(entry.panels)) return;
+  if (broadcastGate.isActive() || workspaceBatchPending) {
+    showToast('当前正在发送中，请稍候再恢复历史会话');
+    return;
+  }
+  const sessionSlots = entry.panels.filter((p) => Boolean(p?.conversationUrl));
+  if (sessionSlots.length === 0) {
+    loadHistoryBatchIntoComposer(entry);
+    return;
+  }
+  await Promise.race([
+    snapshotPanelOutputsToHistory(panels),
+    new Promise((resolve) => setTimeout(resolve, 350))
+  ]);
+  const usedPanelIds = new Set();
+  let restoredCount = 0;
+  for (const slot of sessionSlots) {
+    const restored = await restoreSinglePanelHistorySession(slot, entry, {
+      usedPanelIds,
+      focusComposer: false,
+      toast: false
+    });
+    if (restored) restoredCount += 1;
+  }
+  loadHistoryBatchIntoComposer(entry, { silentToast: true });
+  showToast(`已恢复 ${restoredCount} 个窗口的历史会话，并载入当时的提示词与参考图`);
+}
+
+function resendHistoryBatch(entry) {
+  if (!entry) return;
+  if (!loadHistoryBatchIntoComposer(entry, { silentToast: true })) return;
+  if (Array.isArray(entry.variantPrompts) && entry.variantPrompts.length > 1) {
+    void broadcastMessage(entry.variantPrompts[0], true, null, {
+      variantPrompts: entry.variantPrompts,
+      skipDirectModifiers: true
+    });
+    return;
+  }
+  const input = document.getElementById('unified-input');
+  void broadcastMessage(input?.value || entry.rawText || entry.compiledText || '', true);
 }
 
 // Initialize on load

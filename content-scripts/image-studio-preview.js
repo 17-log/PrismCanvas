@@ -20,6 +20,8 @@
       '[data-testid="generated-image-preview"] img',
       '[data-testid="generated-image-gallery"] img',
       '[class~="group/generated-image-preview"] img',
+      'main [data-testid*="imagegen" i] img',
+      'main [class*="imagegen" i] img',
       `main ${CHATGPT_IMAGE} img`,
       `${CHATGPT_REPLY} ${CHATGPT_IMAGE} img`,
       `${CHATGPT_REPLY} img[alt^="Generated image" i]`,
@@ -43,7 +45,7 @@
     ].join(', ')
   };
   const CONVERSATION_PATHS = {
-    chatgpt: /^\/(?:(?:g\/[^/]+|work)\/)?c\/[^/]+\/?$/,
+    chatgpt: /^\/(?:(?:(?:g\/[^/]+|work|images)\/)?c\/[^/]+|images\/(?!create\/?$)[a-z0-9_-]{6,})\/?$/i,
     gemini: /^(?:\/u\/\d+)?\/app\/[^/]+\/?$/
   };
 

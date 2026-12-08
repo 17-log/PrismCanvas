@@ -1738,6 +1738,27 @@
   "workspaceRegenerateImage": {
     "message": "Regenerate"
   },
+  "workspaceHistory": {
+    "message": "History"
+  },
+  "workspaceHistoryShort": {
+    "message": "History"
+  },
+  "workspaceHistoryTitle": {
+    "message": "Browse batch history, restore sessions, or load prompt to edit (Alt+H)"
+  },
+  "workspaceChatgptImagesMode": {
+    "message": "Images"
+  },
+  "workspaceChatgptChatMode": {
+    "message": "Chat"
+  },
+  "workspaceChatgptImagesModeTitle": {
+    "message": "Current: ChatGPT Images Studio mode (keeps native Regenerate); click to switch to regular chat"
+  },
+  "workspaceChatgptChatModeTitle": {
+    "message": "Current: ChatGPT regular chat mode; click to switch to Images Studio mode"
+  },
   "appBrandSubtitle": {
     "message": "AI IMAGE STUDIO"
   }

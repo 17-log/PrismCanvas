@@ -24,6 +24,7 @@
   const PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF = 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT';
+  const PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES = 'PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES';
   const WORKSPACE_DELIVER = 'PRISMCANVAS_WORKSPACE_DELIVER';
   const WORKSPACE_CANCEL = 'PRISMCANVAS_WORKSPACE_CANCEL';
   const WORKSPACE_PROGRESS = 'PRISMCANVAS_WORKSPACE_PROGRESS';
@@ -410,14 +411,21 @@
       'button[aria-label="Send prompt"]',
       'button[aria-label="Send message"]',
       'button[aria-label="Send"]',
+      'button[aria-label="Create image"]',
+      'button[aria-label="Generate image"]',
+      'button[aria-label="Generate"]',
       'button[aria-label*="Send prompt" i]',
       'button[aria-label*="Send message" i]',
+      'button[aria-label*="Create image" i]',
       'button[aria-label*="Submit" i]',
       'button[aria-label*="Ask Codex" i]',
       'button[aria-label="发送提示"]',
       'button[aria-label="发送提示词"]',
       'button[aria-label="发送消息"]',
       'button[aria-label="发送"]',
+      'button[aria-label="创建图像"]',
+      'button[aria-label="生成图像"]',
+      'button[aria-label="生成"]',
       'button[aria-label="提交"]',
       'button[aria-label*="发送提示"]',
       'button[aria-label*="提交任务"]',
@@ -523,6 +531,9 @@
   // Provider-specific new chat button selectors and URLs
   const NEW_CHAT_BUTTON_SELECTORS = {
     chatgpt: [
+      'a[href="/images"]',
+      'nav a[href="/images"]',
+      'aside a[href="/images"]',
       '[data-testid="create-new-chat-button"]',
       '[data-testid="new-chat-button"]',
       'a[aria-label="New chat"]',
@@ -614,7 +625,7 @@
 
   // Fallback URLs for creating new chat when button not found
   const NEW_CHAT_URLS = {
-    chatgpt: 'https://chatgpt.com/',
+    chatgpt: 'https://chatgpt.com/images',
     claude: 'https://claude.ai/new',
     gemini: 'https://gemini.google.com/app',
     grok: 'https://grok.com/',
@@ -2578,7 +2589,7 @@
   }
 
   function isChatgptHomePath(pathname = window.location?.pathname || '') {
-    return pathname === '' || pathname === '/';
+    return pathname === '' || pathname === '/' || /^\/images(?:\/create)?\/?$/i.test(pathname);
   }
 
   function normalizeChatgptDraftText(text) {
@@ -8528,9 +8539,10 @@
         ? parsed.pathname.replace(/\/$/, '')
         : null;
     }
-    const isChatPath = /^\/(?:(?:g\/[^/]+|work)\/)?c\/[a-z0-9-]+\/?$/i.test(parsed.pathname);
+    const isChatPath = /^\/(?:(?:g\/[^/]+|work|images)\/)?c\/[a-z0-9-]+\/?$/i.test(parsed.pathname);
+    const isImagesItemPath = /^\/images\/(?!create\/?$)[a-z0-9_-]{6,}\/?$/i.test(parsed.pathname);
     const isCodexTaskPath = /^\/codex\/(?:(?:tasks|c|s|runs)\/)?[a-z0-9_-]{3,}\/?$/i.test(parsed.pathname);
-    return (isChatPath || isCodexTaskPath) && parsed.searchParams.get('temporary-chat') !== 'true'
+    return (isChatPath || isImagesItemPath || isCodexTaskPath) && parsed.searchParams.get('temporary-chat') !== 'true'
       ? parsed.pathname.replace(/\/$/, '')
       : null;
   }
@@ -9170,6 +9182,43 @@
     }
 
     if (event.data.context === 'multi-panel' && canPostToMultiPanelHost()) {
+      if (event.data.type === PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES) {
+        const provider = detectProvider();
+        if (provider === 'chatgpt') {
+          void (async () => {
+            // Try direct sidebar "图像 / Images" link first, then "更多 / More" -> "图像 / Images", then fallback to /images
+            const findImagesEntry = () => {
+              const direct = document.querySelector('a[href="/images"], a[href^="/images?"]');
+              if (direct && isWorkspaceRendered(direct)) return direct;
+              const candidates = [...document.querySelectorAll('nav a, aside a, nav button, aside button, [role="menuitem"], [role="option"]')];
+              return candidates.find((el) => {
+                if (!isWorkspaceRendered(el)) return false;
+                const txt = (el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                return /^(?:图像|圖片|图像创作|images|create image)$/i.test(txt);
+              }) || null;
+            };
+            let entry = findImagesEntry();
+            if (!entry) {
+              const moreBtn = [...document.querySelectorAll('nav button, aside button, [role="button"]')].find((el) => {
+                if (!isWorkspaceRendered(el)) return false;
+                const txt = (el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                return /^(?:更多|more)$/i.test(txt);
+              });
+              if (moreBtn) {
+                moreBtn.click();
+                await sleep(180);
+                entry = findImagesEntry();
+              }
+            }
+            if (entry) {
+              entry.click();
+            } else if (!/^\/images/i.test(location.pathname)) {
+              location.href = 'https://chatgpt.com/images';
+            }
+          })();
+        }
+        return;
+      }
       if (event.data.type === WORKSPACE_SET_MODE) {
         const provider = detectProvider();
         const mode = event.data.mode;
