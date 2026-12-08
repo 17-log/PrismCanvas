@@ -99,7 +99,7 @@ function createDomainFrameCookieRule(ruleId, requestDomain, cookieHeaderValue, t
       requestDomains: [requestDomain],
       initiatorDomains: ['chatgpt.com', 'chat.openai.com', 'oaiusercontent.com', ...extHost],
       ...(Array.isArray(topDomains) && topDomains.length > 0 ? { topDomains: [...topDomains] } : {}),
-      resourceTypes: ['sub_frame', 'image', 'xmlhttprequest', 'media'],
+      resourceTypes: ['websocket'],
       tabIds: normalizeTabIds(tabIds)
     }
   };

@@ -604,7 +604,7 @@ function normalizeChatgptEntryMode(mode) {
 function getChatgptEntryUrl(mode) {
   return normalizeChatgptEntryMode(mode) === 'chat'
     ? 'https://chatgpt.com/'
-    : 'https://chatgpt.com/images';
+    : 'https://chatgpt.com/images/';
 }
 
 function getTemporaryChatNormalUrl(providerId, panel = null) {
@@ -9792,6 +9792,13 @@ function initVisualStudioTools() {
     }
   });
   void workspaceBatchHistory.init();
+  const versionPill = document.getElementById('app-version-pill');
+  if (versionPill && typeof chrome !== 'undefined' && typeof chrome.runtime?.getManifest === 'function') {
+    const rawVer = chrome.runtime.getManifest()?.version || '';
+    if (rawVer) {
+      versionPill.textContent = `v${rawVer}`;
+    }
+  }
   document.getElementById('workspace-history-btn')?.addEventListener('click', () => {
     workspaceBatchHistory?.toggle();
   });

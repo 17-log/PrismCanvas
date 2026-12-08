@@ -626,7 +626,7 @@
 
   // Fallback URLs for creating new chat when button not found
   const NEW_CHAT_URLS = {
-    chatgpt: 'https://chatgpt.com/images',
+    chatgpt: 'https://chatgpt.com/images/',
     claude: 'https://claude.ai/new',
     gemini: 'https://gemini.google.com/app',
     grok: 'https://grok.com/',
@@ -9276,7 +9276,7 @@
             if (entry) {
               entry.click();
             } else if (!/^\/images/i.test(location.pathname)) {
-              location.href = 'https://chatgpt.com/images';
+              location.href = 'https://chatgpt.com/images/';
             }
           })();
         }

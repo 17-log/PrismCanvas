@@ -2739,6 +2739,21 @@ body, :root[data-theme="dark"] body {
 .toolbar-right { gap: 5px; flex-shrink: 0; }
 .app-logo { display: block; flex: 0 0 auto; object-fit: contain; border-radius: 7px; }
 .app-brand-copy { display: grid; justify-items: start; gap: 2px; }
+.app-title-row { display: inline-flex; align-items: center; gap: 6px; }
+.app-version-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 5.5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--workspace-primary, #0284c7);
+  background: color-mix(in srgb, var(--workspace-primary, #0284c7) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--workspace-primary, #0284c7) 30%, transparent);
+  white-space: nowrap;
+}
 .app-wordmark {
   display: block;
   width: 96px;
@@ -7465,7 +7480,13 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
 }
 
 @media (max-width: 1360px) {
-  #toolbar .toolbar-right .workspace-action:not(.workspace-add-btn) .btn-text {
+  #toolbar .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) .btn-text {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) {
+  #toolbar .toolbar-right .workspace-history-btn .btn-text {
     display: none;
   }
 }
@@ -7516,6 +7537,14 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
 }
 
 @container (max-width: 375px) {
+  #panel-grid .panel-header-right .panel-chatgpt-entry-btn {
+    height: 26px;
+    padding: 0 6.5px;
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 235px) {
   #panel-grid .panel-header-right .panel-chatgpt-entry-btn {
     display: none;
   }

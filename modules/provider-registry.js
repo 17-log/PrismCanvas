@@ -898,8 +898,8 @@ export const BUILTIN_PROVIDER_DESCRIPTORS = Object.freeze([
   freezeDescriptor({
     id: 'chatgpt',
     name: 'ChatGPT',
-    url: 'https://chatgpt.com/images',
-    topLevelUrl: 'https://chatgpt.com/images',
+    url: 'https://chatgpt.com/images/',
+    topLevelUrl: 'https://chatgpt.com/images/',
     icon: '/icons/providers/chatgpt.png',
     iconDark: '/icons/providers/dark/chatgpt.png',
     enabled: true,
@@ -911,7 +911,7 @@ export const BUILTIN_PROVIDER_DESCRIPTORS = Object.freeze([
     frameRule: null,
     tempChat: {
       url: 'https://chatgpt.com/?temporary-chat=true',
-      normalUrl: 'https://chatgpt.com/images',
+      normalUrl: 'https://chatgpt.com/images/',
       retry: false
     },
     capabilities: DEFAULT_BUILTIN_CAPABILITIES

@@ -190,6 +190,19 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   await createContextMenus();
   await loadShortcutSetting();
   await loadOpenModeSetting();
+  if (details?.reason === 'update') {
+    try {
+      const multiPanelUrl = chrome.runtime.getURL('multi-panel/multi-panel.html');
+      const openTabs = await chrome.tabs.query({ url: multiPanelUrl });
+      for (const tab of openTabs) {
+        if (typeof tab?.id === 'number') {
+          await chrome.tabs.reload(tab.id);
+        }
+      }
+    } catch {
+      // Best-effort refresh of open workbench tabs after extension reload/update
+    }
+  }
 });
 
 chrome.runtime.onStartup.addListener(async () => {
