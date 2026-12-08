@@ -10,6 +10,18 @@
   const REGEN_MARKER = 'data-prismcanvas-image-studio-regenerate';
   const CONTINUE_MARKER = 'data-prismcanvas-image-studio-continue';
   const USE_REF_MARKER = 'data-prismcanvas-image-studio-use-ref';
+  const MISSING_BAR_MARKER = 'data-prismcanvas-missing-image-bar';
+  const MISSING_NOTE_MARKER = 'data-prismcanvas-missing-image-note';
+  const MISSING_ACTIONS_MARKER = 'data-prismcanvas-missing-image-actions';
+  const MISSING_FORCE_MARKER = 'data-prismcanvas-missing-image-force';
+  const MISSING_RELOAD_MARKER = 'data-prismcanvas-missing-image-reload';
+  const MISSING_OPEN_MARKER = 'data-prismcanvas-missing-image-open';
+  const CLAIMED_IMAGE_GEN_RE =
+    /(?:已(?:按参考图|根据参考图|为你|为您|成功|重新)?生成[^。！？\n]{0,68}(?:图|特写|效果|画面|照片|海报|主图|单品|视角|场景|背景|合页|产品|插画|立绘|头像|壁纸|设计)|已生成[：:\s]|生成了(?:一张|一幅|如下)[^。！？\n]{0,48}(?:图|特写|照片|效果|画面)|Here(?:'s| is) (?:the|your) (?:generated |updated |new )?image|I(?:'ve| have) (?:generated|created) (?:the|an|a new) image)/i;
+  const NON_IMAGE_ARTIFACT_RE =
+    /已生成(?:代码|脚本|表格|清单|文档|报告|总结|摘要|文案|标题|JSON|SQL|函数)/i;
+  const CHATGPT_STREAMING_SELECTOR =
+    '[data-testid="stop-button"], button[aria-label*="停止"], button[aria-label*="Stop" i], .result-streaming';
   const INTERACTIVE = 'button, a[href], [role="button"], [role="link"]';
   const USER_CONTENT = 'user-query, [data-turn="user"], [data-message-author-role="user"], [class~="group/user-message"], [data-user-message-bubble="true"]';
   const EXCLUDED_AREA = `${USER_CONTENT}, nav, aside, header, form, [role="navigation"], [role="menu"], [hidden], [aria-hidden="true"]`;
@@ -22,6 +34,10 @@
       '[class~="group/generated-image-preview"] img',
       'main [data-testid*="imagegen" i] img',
       'main [class*="imagegen" i] img',
+      'main img[src*="oaiusercontent.com"]',
+      'main img[src*="/backend-api/estuary/"]',
+      'main img[src*="/backend-api/files/"]',
+      'main img[src^="blob:https://chatgpt.com/"]',
       `main ${CHATGPT_IMAGE} img`,
       `${CHATGPT_REPLY} ${CHATGPT_IMAGE} img`,
       `${CHATGPT_REPLY} img[alt^="Generated image" i]`,
@@ -278,8 +294,9 @@
     return latestPrompt;
   }
 
-  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate) {
+  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry) {
     const actions = new Map();
+    const missingImageTurns = new Map(); // turnEl -> { firstSeenAt, bar, openBtn }
     let zoomLabel = '放大看图';
     let openLabel = 'Open original chat';
     let expandLabel = provider === 'chatgpt' ? '大屏改图' : '大屏查看';
@@ -288,6 +305,7 @@
     let useRefLabel = 'Use as ref';
     let useRefDoneLabel = 'Added ✓';
     let scanTimer = null;
+    let missingRecheckTimer = null;
 
     function openConversation(event) {
       if (!event.isTrusted || event.defaultPrevented || event.button !== 0
@@ -523,6 +541,131 @@
           entry.openBtn.textContent = openLabel;
         }
       }
+
+      if (provider === 'chatgpt') {
+        scanMissingImageTurns(canOpen);
+      }
+    }
+
+    function turnHasVisualOutput(turnEl) {
+      for (const img of turnEl.querySelectorAll('img')) {
+        if (img.closest(`[${BAR_MARKER}], [${MISSING_BAR_MARKER}]`)) continue;
+        const rect = img.getBoundingClientRect();
+        if ((img.naturalWidth >= 80 && img.naturalHeight >= 80) || (rect.width >= 80 && rect.height >= 80)) {
+          return true;
+        }
+      }
+      for (const cv of turnEl.querySelectorAll('canvas, iframe')) {
+        const rect = cv.getBoundingClientRect();
+        if (rect.width >= 80 && rect.height >= 80) return true;
+      }
+      return false;
+    }
+
+    function scanMissingImageTurns(canOpen) {
+      // Never flag turns while ChatGPT is actively streaming or generating
+      const isStreaming = Boolean(document.querySelector(CHATGPT_STREAMING_SELECTOR));
+      const rawTurns = Array.from(document.querySelectorAll(CHATGPT_REPLY))
+        .filter((el) => !el.parentElement?.closest(CHATGPT_REPLY));
+      const activeSet = new Set(rawTurns);
+
+      for (const [turnEl, record] of missingImageTurns) {
+        if (!activeSet.has(turnEl) || !turnEl.isConnected || turnHasVisualOutput(turnEl)) {
+          record.bar?.remove();
+          missingImageTurns.delete(turnEl);
+        }
+      }
+
+      if (isStreaming) return;
+
+      let needsDelayedCheck = false;
+      const now = Date.now();
+      for (const turnEl of rawTurns) {
+        if (turnHasVisualOutput(turnEl)) continue;
+        const clone = turnEl.cloneNode(true);
+        clone.querySelectorAll(`[${BAR_MARKER}], [${MISSING_BAR_MARKER}], button, svg, style, script`).forEach((n) => n.remove());
+        const text = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!text || text.length > 650 || NON_IMAGE_ARTIFACT_RE.test(text) || !CLAIMED_IMAGE_GEN_RE.test(text)) {
+          const existing = missingImageTurns.get(turnEl);
+          if (existing) {
+            existing.bar?.remove();
+            missingImageTurns.delete(turnEl);
+          }
+          continue;
+        }
+
+        let record = missingImageTurns.get(turnEl);
+        if (!record) {
+          record = { firstSeenAt: now, bar: null, openBtn: null };
+          missingImageTurns.set(turnEl, record);
+        }
+        // Give deferred image widgets 1200ms to mount after text finishes before showing recovery bar
+        if (now - record.firstSeenAt < 1200) {
+          needsDelayedCheck = true;
+          continue;
+        }
+        if (!record.bar || !record.bar.isConnected) {
+          const bar = document.createElement('div');
+          bar.setAttribute(MISSING_BAR_MARKER, '');
+
+          const note = document.createElement('span');
+          note.setAttribute(MISSING_NOTE_MARKER, '');
+          note.textContent = '⚠️ 文字提示“已生成”但未显示图片（普通对话偶发未挂载生图组件）';
+
+          const btnGroup = document.createElement('div');
+          btnGroup.setAttribute(MISSING_ACTIONS_MARKER, '');
+
+          const forceBtn = document.createElement('button');
+          forceBtn.type = 'button';
+          forceBtn.setAttribute(MISSING_FORCE_MARKER, '');
+          forceBtn.textContent = '切到「图像」模式重绘';
+          forceBtn.title = '一键切换到 ChatGPT 专属「图像」生图模式并自动重发本轮提示词';
+          forceBtn.addEventListener('click', (event) => {
+            if (!event.isTrusted) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const promptText = findPrecedingUserPrompt(turnEl);
+            onForceImagesRetry?.({
+              promptText,
+              url: window.location.href
+            });
+          });
+
+          const reloadBtn = document.createElement('button');
+          reloadBtn.type = 'button';
+          reloadBtn.setAttribute(MISSING_RELOAD_MARKER, '');
+          reloadBtn.textContent = '刷新加载图片';
+          reloadBtn.title = '重新加载当前会话页面，拉取服务端已保存的生成图片';
+          reloadBtn.addEventListener('click', (event) => {
+            if (!event.isTrusted) return;
+            event.preventDefault();
+            event.stopPropagation();
+            window.location.reload();
+          });
+
+          const openOrigBtn = document.createElement('button');
+          openOrigBtn.type = 'button';
+          openOrigBtn.setAttribute(MISSING_OPEN_MARKER, '');
+          openOrigBtn.textContent = '原网页查看 ↗';
+          openOrigBtn.hidden = !canOpen;
+          openOrigBtn.addEventListener('click', openConversation);
+
+          btnGroup.append(forceBtn, reloadBtn, openOrigBtn);
+          bar.append(note, btnGroup);
+          turnEl.appendChild(bar);
+          record.bar = bar;
+          record.openBtn = openOrigBtn;
+        } else if (record.openBtn) {
+          record.openBtn.hidden = !canOpen;
+        }
+      }
+
+      if (needsDelayedCheck && missingRecheckTimer === null) {
+        missingRecheckTimer = window.setTimeout(() => {
+          missingRecheckTimer = null;
+          scheduleScan();
+        }, 1250);
+      }
     }
 
     function scheduleScan() {
@@ -532,7 +675,11 @@
     }
 
     function isOwnStudioNode(node) {
-      return node instanceof Element && (node.hasAttribute(BAR_MARKER) || Boolean(node.closest(`[${BAR_MARKER}]`)));
+      return node instanceof Element && (
+        node.hasAttribute(BAR_MARKER) ||
+        node.hasAttribute(MISSING_BAR_MARKER) ||
+        Boolean(node.closest(`[${BAR_MARKER}], [${MISSING_BAR_MARKER}]`))
+      );
     }
 
     new MutationObserver((mutations) => {
@@ -611,18 +758,52 @@
         out.push(payload);
       }
     }
+    // Fallback for ChatGPT /images Canvas Editor when active output is rendered inside <canvas>
+    if (out.length === 0 && provider === 'chatgpt') {
+      const canvases = Array.from(document.querySelectorAll('main canvas'))
+        .filter((cv) => {
+          const r = cv.getBoundingClientRect();
+          return cv.width >= 160 && cv.height >= 160 && r.width >= 120 && r.height >= 120;
+        });
+      for (const cv of canvases.slice(-Math.max(1, limit)).reverse()) {
+        try {
+          const dataUrl = cv.toDataURL('image/png');
+          if (dataUrl && dataUrl.startsWith('data:image/png;base64,')) {
+            out.push({
+              width: cv.width,
+              height: cv.height,
+              alt: 'ChatGPT Images Canvas',
+              conversationUrl: window.location.href,
+              dataUrl,
+              mimeType: 'image/png'
+            });
+          }
+        } catch {
+          // Ignore tainted canvas
+        }
+      }
+    }
     return out;
   }
 
   // This interface is used exclusively after the main content script has checked the
   // panel message origin and confirmed this is the top-level extension's own frame.
   window.PrismCanvasStudioPreview = Object.freeze({
-    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate) {
+    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry) {
       if (!Object.hasOwn(PROVIDER_IMAGES, provider)) {
         return;
       }
       activeProvider = provider;
-      controller ??= createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate);
+      controller ??= createController(
+        provider,
+        onOpen,
+        onContinue,
+        onUseAsRef,
+        onExpand,
+        onZoom,
+        onRegenerate,
+        onForceImagesRetry
+      );
       controller(labels);
     },
     collect(providerOverride = null, limit = 6) {

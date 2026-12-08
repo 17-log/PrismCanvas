@@ -62,6 +62,7 @@ import {
 import { createCustomApiHostBridge } from '../modules/custom-api-bridge.js';
 import { createCustomSwRecoveryController } from '../modules/custom-sw-recovery.js';
 import { GROK_WEBSOCKET_COOKIE_SYNC_ACTION } from '../modules/grok-websocket-cookies.js';
+import { CHATGPT_FRAME_COOKIE_SYNC_ACTION } from '../modules/chatgpt-frame-cookies.js';
 import {
   EMBEDDED_FRAME_COOKIE_SYNC_ACTION,
   hasPendingEmbeddedCookieCleanupForProvider,
@@ -556,6 +557,15 @@ async function requestGrokWebSocketCookieSync() {
     }
   } catch (error) {
     console.warn('[Multi-Panel] Grok WebSocket cookie sync failed:', error);
+  }
+}
+
+async function requestChatgptFrameCookieSync() {
+  if (!chrome?.runtime?.sendMessage) return;
+  try {
+    await chrome.runtime.sendMessage({ action: CHATGPT_FRAME_COOKIE_SYNC_ACTION });
+  } catch (error) {
+    console.warn('[Multi-Panel] ChatGPT frame cookie sync failed:', error);
   }
 }
 
@@ -1290,6 +1300,10 @@ async function openProviderTopLevel(panel, conversationUrl = null) {
 async function refreshPanel(panel) {
   if (broadcastGate.isActive() || !panels.includes(panel)) return;
   const targetProviderId = panel.providerId;
+  if (targetProviderId === 'chatgpt') {
+    await requestChatgptFrameCookieSync();
+    if (panel.providerId !== targetProviderId || !panels.includes(panel)) return;
+  }
   if (requiresEmbeddedFrameCookieSync(targetProviderId)) {
     const cookieSyncResult = await requestEmbeddedFrameCookieSync();
     if (panel.providerId !== targetProviderId || !panels.includes(panel)) return;
@@ -1883,6 +1897,7 @@ function handleProviderStatusMessage(event) {
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_ZOOM' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_EXPAND' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE' ||
+    data.type === 'PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT' ||
@@ -1943,6 +1958,10 @@ function handleProviderStatusMessage(event) {
     }
     case 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE': {
       void handleRegenerateGeneratedImage(panel, data.payload);
+      break;
+    }
+    case 'PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY': {
+      void handleForceImagesModeRetry(panel, data.payload);
       break;
     }
     case 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE': {
@@ -2657,6 +2676,9 @@ async function addPanel(providerId, {
   if (providerId === 'grok') {
     await requestGrokWebSocketCookieSync();
   }
+  if (providerId === 'chatgpt') {
+    await requestChatgptFrameCookieSync();
+  }
   let cookieSyncBlocked = false;
   if (requiresEmbeddedFrameCookieSync(providerId)) {
     const cookieSyncResult = await requestEmbeddedFrameCookieSync();
@@ -2777,9 +2799,9 @@ async function addPanel(providerId, {
   });
   iframe.setAttribute(
     'sandbox',
-    'allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads'
+    'allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals'
   );
-  iframe.setAttribute('allow', 'clipboard-read; clipboard-write');
+  iframe.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen');
 
   // Add to panels array before setting src / mounting so load handlers always see panel state
   // Default fresh ChatGPT Image Studio panels to 'chat' ("聊天") mode rather than sticky 'alternate' ("工作/Codex")
@@ -2930,6 +2952,9 @@ async function switchPanelProvider(panelId, newProviderId) {
 
   if (newProviderId === 'grok') {
     await requestGrokWebSocketCookieSync();
+  }
+  if (newProviderId === 'chatgpt') {
+    await requestChatgptFrameCookieSync();
   }
   const previousProviderId = panel.providerId;
   const wasBlockedForSameProvider =
@@ -7269,6 +7294,54 @@ async function handleRegenerateGeneratedImage(panel, payload) {
   }
 
   showToast(`正在让 ${getPanelLabel(panel)} 重新生成…`);
+  await broadcastMessage(promptToSend, true, panel, {
+    skipDirectModifiers: Boolean(turnPrompt && (!fallbackText || turnPrompt !== fallbackText)),
+    overrideAttachments: attachmentsToSend
+  });
+}
+
+async function handleForceImagesModeRetry(panel, payload) {
+  if (!panel || !panels.includes(panel) || panel.providerId !== 'chatgpt') return;
+  if (broadcastGate.isActive() || workspaceBatchPending) {
+    showToast('当前正在发送中，请稍候再试');
+    return;
+  }
+  const turnPrompt = typeof payload?.promptText === 'string' ? payload.promptText.trim() : '';
+  const fallbackText = typeof lastSentDraft?.text === 'string' ? lastSentDraft.text.trim() : '';
+  const latestHistoryEntry = workspaceBatchHistory?.getEntries?.()?.[0] || null;
+  const promptToSend = turnPrompt || fallbackText || (latestHistoryEntry?.rawText || latestHistoryEntry?.compiledText || '').trim();
+
+  let attachmentsToSend = [];
+  if (Array.isArray(lastSentDraft?.attachments) && lastSentDraft.attachments.length > 0 &&
+      (!turnPrompt || !fallbackText || turnPrompt.includes(fallbackText) || fallbackText.includes(turnPrompt))) {
+    attachmentsToSend = lastSentDraft.attachments;
+  } else if (Array.isArray(latestHistoryEntry?.attachments) && latestHistoryEntry.attachments.length > 0) {
+    const histText = (latestHistoryEntry.rawText || latestHistoryEntry.compiledText || '').trim();
+    if (!turnPrompt || !histText || turnPrompt.includes(histText) || histText.includes(turnPrompt)) {
+      attachmentsToSend = latestHistoryEntry.attachments;
+    }
+  }
+
+  await setPanelChatgptEntryMode(panel, 'images', { reload: true });
+  if (!promptToSend && attachmentsToSend.length === 0) {
+    selectWorkspaceTarget(panel.id);
+    if (workspaceStageMode === 'review') setWorkspaceStage('balanced');
+    focusUnifiedInput({ force: true });
+    return;
+  }
+
+  // Wait for https://chatgpt.com/images frame & fresh-chat preparation to become ready
+  const deadline = Date.now() + 14000;
+  while (Date.now() < deadline && panels.includes(panel)) {
+    if (panel.bridgeReady && !panel.freshChatReset && panel.state !== 'loading') break;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+  if (!panels.includes(panel) || !panel.bridgeReady || panel.freshChatReset) {
+    showToast('已切换到 ChatGPT「图像」生图模式，页面就绪后可点击重发');
+    return;
+  }
+
+  showToast(`已在 ${getPanelLabel(panel)}「图像」模式中重新发起生图…`);
   await broadcastMessage(promptToSend, true, panel, {
     skipDirectModifiers: Boolean(turnPrompt && (!fallbackText || turnPrompt !== fallbackText)),
     overrideAttachments: attachmentsToSend

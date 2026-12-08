@@ -22,6 +22,7 @@
   const PRISMCANVAS_IMAGE_STUDIO_REGENERATE = 'PRISMCANVAS_IMAGE_STUDIO_REGENERATE';
   const PRISMCANVAS_IMAGE_STUDIO_CONTINUE = 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE';
   const PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF = 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF';
+  const PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY = 'PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT';
   const PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES = 'PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES';
@@ -8392,16 +8393,47 @@
 
   const GEMINI_RECEIPT_GROUP_SELECTOR = '[id^="user-query-content-"]';
   const GEMINI_RECEIPT_TEXT_SELECTOR =
-    '.query-text, .query-text-line, [data-test-id="query-text"], [data-testid="query-text"]';
+    '.query-text, .query-text-line, [class*="query-text"], [data-test-id="query-text"], [data-testid="query-text"]';
   const GEMINI_RECEIPT_ATTACHMENT_SELECTOR =
     GEMINI_PREVIEW_CHIP_ANCESTOR_SELECTOR + ', user-query-file, user-query-image, [data-file-name], [data-filename]';
-  const GEMINI_RECEIPT_EXCLUDED_TEXT = [
+  const GEMINI_RECEIPT_NON_PROMPT_SELECTOR = [
     GEMINI_RECEIPT_ATTACHMENT_SELECTOR,
     'user-query-attachments, .user-query-attachments, .query-attachments, .gem-attachment-text, .file-name, .filename',
     '[data-test-id="user-query-attachments"], [data-testid="user-query-attachments"], .user-query-actions',
-    'button, [role="button"], mat-icon, svg, script, style, template',
-    '[hidden], [aria-hidden="true"], [inert], .cdk-visually-hidden, .visually-hidden, .sr-only'
+    'mat-icon, svg, script, style, template',
+    '[hidden], [inert]'
   ].join(', ');
+  const GEMINI_RECEIPT_SR_HIDDEN_SELECTOR =
+    '[aria-hidden="true"], .cdk-visually-hidden, .visually-hidden, .sr-only';
+  const GEMINI_ACTION_BUTTON_LABEL_RE =
+    /^(?:edit|copy|more|expand|collapse|show more|show less|retry|delete|remove|修改|编辑|复制|更多|展开|收起|重试|删除)(?:\s+prompt|\s+query|提示|内容)?$/i;
+
+  function isGeminiActionControlButton(el) {
+    if (!el || !el.matches?.('button, [role="button"]')) return false;
+    // Never treat a Gemini Carbon clickable prompt bubble as an excluded action button
+    // if it is or contains a query-text / user-query-content element!
+    if (el.matches(GEMINI_RECEIPT_TEXT_SELECTOR + ', ' + GEMINI_RECEIPT_GROUP_SELECTOR)) return false;
+    if (el.querySelector(GEMINI_RECEIPT_TEXT_SELECTOR + ', ' + GEMINI_RECEIPT_GROUP_SELECTOR + ', p, h2')) return false;
+    if (el.closest('.user-query-actions')) return true;
+    const aria = (el.getAttribute('aria-label') || el.getAttribute('mattooltip') || el.getAttribute('title') || '').trim();
+    if (aria && GEMINI_ACTION_BUTTON_LABEL_RE.test(aria)) return true;
+    const rawTxt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!rawTxt || GEMINI_ACTION_BUTTON_LABEL_RE.test(rawTxt)) return true;
+    if (el.tagName === 'BUTTON' && el.querySelector('mat-icon, svg') && rawTxt.length <= 6) return true;
+    return false;
+  }
+
+  function isGeminiReceiptNodeVisible(element) {
+    if (!element || element.closest('[hidden], [inert]')) return false;
+    const style = getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    if (element.getClientRects().length > 0) return true;
+    // Handle `display: contents` wrappers in Gemini Carbon custom elements
+    if (style.display === 'contents') {
+      return [...element.querySelectorAll('*')].some((child) => child.getClientRects().length > 0);
+    }
+    return false;
+  }
 
   function normalizeWorkspaceReceiptText(provider, value) {
     return provider === 'gemini'
@@ -8409,21 +8441,31 @@
       : normalizeWorkspaceTurn(value);
   }
 
-  function readGeminiReceiptText(node) {
+  function readGeminiReceiptText(node, { allowSrAndAriaHidden = false } = {}) {
     if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || '';
-    if (node.nodeType !== Node.ELEMENT_NODE || node.matches(GEMINI_RECEIPT_EXCLUDED_TEXT)) return '';
-    const { display, visibility, opacity } = getComputedStyle(node);
-    if (display === 'none' || visibility !== 'visible' || opacity === '0') return '';
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    if (node.matches(GEMINI_RECEIPT_NON_PROMPT_SELECTOR)) return '';
+    if (!allowSrAndAriaHidden && node.matches(GEMINI_RECEIPT_SR_HIDDEN_SELECTOR)) return '';
+    if (isGeminiActionControlButton(node)) return '';
+    const { display, visibility } = getComputedStyle(node);
+    if (display === 'none' || visibility === 'hidden') return '';
     if (node.tagName === 'BR') return '\n';
-    const text = Array.from(node.childNodes, readGeminiReceiptText).join('');
+    const text = Array.from(node.childNodes, (child) => readGeminiReceiptText(child, { allowSrAndAriaHidden })).join('');
     const separatesLines = display !== 'contents' && !display.startsWith('inline');
     return text && separatesLines ? '\n' + text + '\n' : text;
   }
 
+  function stripGeminiLeadingSpeakerPrefix(value) {
+    return (value || '').replace(/^(?:你说|你說|you said)\s*[:：]?\s*/i, '').trim();
+  }
+
   function getGeminiWorkspaceTurn(node) {
-    const inTranscript = isWorkspaceRendered(node) &&
+    const inTranscript = isGeminiReceiptNodeVisible(node) &&
       !node.closest(GEMINI_SIDEBAR_ANCESTOR_SELECTOR + ', [role="navigation"], [role="complementary"], [inert], model-response');
-    const isPromptRoot = element => !element.closest(GEMINI_RECEIPT_EXCLUDED_TEXT) && isWorkspaceRendered(element);
+    const isPromptRoot = (element) =>
+      !element.closest(GEMINI_RECEIPT_NON_PROMPT_SELECTOR) &&
+      !isGeminiActionControlButton(element) &&
+      isGeminiReceiptNodeVisible(element);
     const group = inTranscript
       ? [...node.querySelectorAll(GEMINI_RECEIPT_GROUP_SELECTOR)].find(isPromptRoot)
       : null;
@@ -8435,16 +8477,30 @@
       index: index ? Number(index[1]) : null,
       get text() {
         if (!inTranscript) return '';
-        // The group contains a screen-reader heading and the rendered prompt.
-        // Attachments and action labels are separate from the prompt body.
-        const roots = group ? [group] : [...node.querySelectorAll(GEMINI_RECEIPT_TEXT_SELECTOR)].filter(element =>
-          isPromptRoot(element) && !element.parentElement?.closest(GEMINI_RECEIPT_TEXT_SELECTOR));
-        const promptRoots = roots.length ? roots : [node];
-        return normalizeWorkspaceReceiptText('gemini', promptRoots.map(readGeminiReceiptText).join('\n'));
+        // 1) Prefer explicit query-text elements first (even inside Gemini Carbon [role="button"] bubbles)
+        const explicitTextNodes = [...node.querySelectorAll(GEMINI_RECEIPT_TEXT_SELECTOR)].filter(
+          (element) => isPromptRoot(element) && !element.parentElement?.closest(GEMINI_RECEIPT_TEXT_SELECTOR)
+        );
+        const roots = explicitTextNodes.length ? explicitTextNodes : (group ? [group] : [node]);
+        const primary = stripGeminiLeadingSpeakerPrefix(
+          normalizeWorkspaceReceiptText('gemini', roots.map((r) => readGeminiReceiptText(r)).join('\n'))
+        );
+        if (primary) return primary;
+
+        // 2) Fallback for Gemini Carbon builds where visual text uses aria-hidden="true" paired with
+        //    a .cdk-visually-hidden span ("你说 <prompt>"): exclude attachments/icons/actions and strip "你说".
+        //    If the prompt was genuinely dropped (image-only), stripping "你说" still yields ''!
+        const fallback = stripGeminiLeadingSpeakerPrefix(
+          normalizeWorkspaceReceiptText(
+            'gemini',
+            roots.map((r) => readGeminiReceiptText(r, { allowSrAndAriaHidden: true })).join('\n')
+          )
+        );
+        return fallback;
       },
       get hasAttachment() {
         return [...node.querySelectorAll(GEMINI_RECEIPT_ATTACHMENT_SELECTOR + ', img[src], img[srcset]')]
-          .some(element => isWorkspaceRendered(element) && !element.closest('model-response, [inert]'));
+          .some(element => isGeminiReceiptNodeVisible(element) && !element.closest('model-response, [inert]'));
       }
     };
   }
@@ -9142,6 +9198,13 @@
         }, (payload) => {
           postToMultiPanelHost({
             type: PRISMCANVAS_IMAGE_STUDIO_REGENERATE,
+            context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+            provider,
+            payload
+          });
+        }, (payload) => {
+          postToMultiPanelHost({
+            type: PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY,
             context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
             provider,
             payload

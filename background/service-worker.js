@@ -28,6 +28,13 @@ import {
   isMultiPanelTopFrameSender,
   reconcileGrokWebSocketCookies
 } from '../modules/grok-websocket-cookies.js';
+import {
+  CHATGPT_FRAME_COOKIE_SYNC_ACTION,
+  createChatgptFrameCookieReconcileScheduler,
+  handleChatgptTabNavigationStart,
+  isChatgptFrameCookieChange,
+  reconcileChatgptFrameCookies
+} from '../modules/chatgpt-frame-cookies.js';
 
 // Install event - setup context menus
 const DEFAULT_SHORTCUT_SETTING = { keyboardShortcutEnabled: true };
@@ -157,6 +164,13 @@ const scheduleGrokWebSocketCookieReconcile = createGrokWebSocketCookieReconcileS
   }
 );
 
+const scheduleChatgptFrameCookieReconcile = createChatgptFrameCookieReconcileScheduler(
+  reconcileChatgptFrameCookies,
+  (error) => {
+    console.error('[Background] Failed to synchronize ChatGPT frame cookies:', error);
+  }
+);
+
 const scheduleEmbeddedFrameCookieReconcile = createEmbeddedFrameCookieReconcileScheduler(
   reconcileEmbeddedFrameCookies,
   (error) => {
@@ -172,6 +186,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   await scheduleOptionalProviderReconcile();
   await scheduleEmbeddedFrameCookieReconcile();
   await scheduleGrokWebSocketCookieReconcile();
+  await scheduleChatgptFrameCookieReconcile();
   await createContextMenus();
   await loadShortcutSetting();
   await loadOpenModeSetting();
@@ -181,6 +196,7 @@ chrome.runtime.onStartup.addListener(async () => {
   await scheduleOptionalProviderReconcile();
   await scheduleEmbeddedFrameCookieReconcile();
   await scheduleGrokWebSocketCookieReconcile();
+  await scheduleChatgptFrameCookieReconcile();
   await loadShortcutSetting();
   await loadOpenModeSetting();
 });
@@ -217,6 +233,7 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
       scheduleEmbeddedFrameCookieReconcile();
     });
     scheduleGrokWebSocketCookieReconcile();
+    scheduleChatgptFrameCookieReconcile();
   }
 
   if (namespace === 'local' && changes[CUSTOM_PROVIDERS_STORAGE_KEY]) {
@@ -231,6 +248,9 @@ if (chrome.cookies?.onChanged) {
     if (isGrokWebSocketCookieChange(changeInfo)) {
       scheduleGrokWebSocketCookieReconcile();
     }
+    if (isChatgptFrameCookieChange(changeInfo)) {
+      scheduleChatgptFrameCookieReconcile();
+    }
     if (isEmbeddedFrameTopLevelCookieChange(changeInfo)) {
       scheduleEmbeddedFrameCookieReconcile();
     }
@@ -244,14 +264,21 @@ if (chrome.tabs?.onUpdated) {
         console.error('[Background] Failed to drop navigating tab from Grok cookie rule:', error);
         scheduleGrokWebSocketCookieReconcile();
       });
-    } else if (changeInfo?.status === 'complete' && handleGrokTabNavigationComplete(tabId)) {
-      scheduleGrokWebSocketCookieReconcile();
+      handleChatgptTabNavigationStart(tabId).catch(() => {
+        scheduleChatgptFrameCookieReconcile();
+      });
+    } else if (changeInfo?.status === 'complete') {
+      if (handleGrokTabNavigationComplete(tabId)) {
+        scheduleGrokWebSocketCookieReconcile();
+      }
+      scheduleChatgptFrameCookieReconcile();
     }
   });
 }
 
 if (chrome.tabs?.onRemoved) {
   chrome.tabs.onRemoved.addListener((tabId) => {
+    scheduleChatgptFrameCookieReconcile();
     handleGrokTabRemoved(tabId)
       .then((inRule) => {
         if (inRule) {
@@ -454,6 +481,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     handleMultiPanelSyncRequest(sender.tab.id);
     scheduleGrokWebSocketCookieReconcile({ upgradeConsentCookies: true }).then(sendResponse);
+    return true;
+  }
+
+  if (message.action === CHATGPT_FRAME_COOKIE_SYNC_ACTION) {
+    if (!isMultiPanelTopFrameSender(sender)) {
+      sendResponse({ success: false, error: 'ChatGPT cookie sync is only available to the Multi-Panel page' });
+      return false;
+    }
+
+    handleMultiPanelSyncRequest(sender.tab.id);
+    scheduleChatgptFrameCookieReconcile().then(sendResponse);
     return true;
   }
 

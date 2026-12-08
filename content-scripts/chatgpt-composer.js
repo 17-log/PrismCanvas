@@ -37,7 +37,7 @@
   const FALLBACK_EDITOR_SELECTOR =
     'textarea:not([readonly]):not([disabled]), [contenteditable="true"][role="textbox"], .ProseMirror[contenteditable="true"], [data-lexical-editor="true"][contenteditable="true"], .cm-content[contenteditable="true"], [contenteditable="true"]';
   const TURN_OR_GALLERY_BOUNDARY =
-    '[data-message-author-role], [data-turn], [data-user-message-bubble], [class~="group/user-message"], [data-response-body], [data-testid^="conversation-turn-"], [data-testid="generated-image-gallery"], [data-testid="generated-image-preview"], [data-testid*="image-library"], [data-testid*="media-grid"], [data-prismcanvas-image-studio-bar], article, figure';
+    '[data-message-author-role], [data-turn], [data-user-message-bubble], [class~="group/user-message"], [data-response-body], [data-testid^="conversation-turn-"], [data-testid="generated-image-gallery"], [data-testid="generated-image-preview"], [data-testid*="image-library"], [data-testid*="media-grid"], [data-prismcanvas-image-studio-bar], [data-prismcanvas-missing-image-bar], article, figure';
   const EXCLUDED_EDITOR_AREA =
     `nav, aside, header, [role="navigation"], [data-testid*="sidebar"], ${TURN_OR_GALLERY_BOUNDARY}`;
   const CONTROL_SELECTOR = 'button, [role="button"], input[type="submit"]';

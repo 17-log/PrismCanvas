@@ -41,6 +41,36 @@
         // Ignore if non-configurable
       }
     }
+
+    // Prevent GPU VRAM tile / discarded WebGL backbuffer rainbow static ("彩色花屏噪点")
+    // inside ChatGPT's /images interactive <canvas> editor on virtualized VDI cloud desktops
+    // or pending-update Chromium GPU processes by defaulting 2D canvases to CPU RAM backing
+    // (`willReadFrequently: true`) and WebGL canvases to `preserveDrawingBuffer: true`.
+    const patchCanvasGetContext = (Proto) => {
+      if (!Proto || typeof Proto.getContext !== 'function') return;
+      const nativeGetContext = Proto.getContext;
+      try {
+        Object.defineProperty(Proto, 'getContext', {
+          configurable: true,
+          writable: true,
+          value: function patchedGetContext(contextType, contextAttributes) {
+            if (contextType === '2d') {
+              const base = contextAttributes && typeof contextAttributes === 'object' ? contextAttributes : {};
+              return nativeGetContext.call(this, contextType, { willReadFrequently: true, ...base });
+            }
+            if (contextType === 'webgl' || contextType === 'webgl2' || contextType === 'experimental-webgl') {
+              const base = contextAttributes && typeof contextAttributes === 'object' ? contextAttributes : {};
+              return nativeGetContext.call(this, contextType, { preserveDrawingBuffer: true, ...base });
+            }
+            return nativeGetContext.apply(this, arguments);
+          }
+        });
+      } catch {
+        // Ignore if environment freezes Canvas prototype
+      }
+    };
+    patchCanvasGetContext(window.HTMLCanvasElement?.prototype);
+    patchCanvasGetContext(window.OffscreenCanvas?.prototype);
   }
 
   function decodeBase64ToUint8Array(base64) {
