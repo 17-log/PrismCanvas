@@ -16,6 +16,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* Material Symbols Icon Utilities */
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
@@ -3247,13 +3251,16 @@ body, :root[data-theme="dark"] body {
   align-items: center;
   gap: 4px;
   flex: 0 1 auto;
-  max-width: 116px;
+  max-width: 124px;
   min-width: 0;
   padding: 0 6px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   line-height: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--workspace-chip);
   color: var(--workspace-muted);
 }
@@ -6552,23 +6559,34 @@ body[data-workspace-stage="review"] .workspace-review-dock-primary:hover {
   font-size: 15px;
   font-weight: 700;
 }
-#panel-grid .workspace-panel-status {
-  font-size: 12.5px;
-  padding: 3px 9px;
+#panel-grid .panel-header-left .workspace-panel-status {
+  font-size: 12px;
+  line-height: 22px;
+  padding: 0 8px;
+}
+#panel-grid .panel-header-left .panel-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #panel-grid .panel-header-right .google-mode-select,
 #panel-grid .panel-header-right .chatgpt-mode-select,
 #panel-grid .panel-header-right .panel-expand-btn,
-#panel-grid .panel-header-right .panel-only-target-btn {
-  height: 31px;
+#panel-grid .panel-header-right .panel-only-target-btn,
+#panel-grid .panel-header-right .panel-chatgpt-entry-btn,
+#panel-grid .panel-header-right .panel-gemini-account-badge {
+  flex: 0 0 auto;
+  width: auto;
+  height: 30px;
   padding: 0 10px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 650;
+  white-space: nowrap;
 }
-#panel-grid .panel-header-right button:not(.panel-expand-btn):not(.panel-only-target-btn) {
-  flex: 0 0 31px;
-  width: 31px;
-  height: 31px;
+#panel-grid .panel-header-right button:not(.panel-expand-btn):not(.panel-only-target-btn):not(.panel-chatgpt-entry-btn):not(.panel-gemini-account-badge) {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
 }
 
 /* 2) Adaptive Reference Image Thumbnails, Badges, Role Selector & Smart Popover Menu */
@@ -7372,7 +7390,46 @@ body[data-composer-stretched="true"]:not([data-workspace-stage="review"]) #input
   min-width: 0;
   overflow-x: auto;
   flex-wrap: nowrap;
-  scrollbar-width: thin;
+}
+#panel-selectors::-webkit-scrollbar,
+.comparator-inspector-tabs::-webkit-scrollbar,
+#image-preview-container::-webkit-scrollbar {
+  height: 4px;
+}
+#panel-selectors::-webkit-scrollbar-button,
+.comparator-inspector-tabs::-webkit-scrollbar-button,
+#image-preview-container::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+#panel-selectors::-webkit-scrollbar-track,
+.comparator-inspector-tabs::-webkit-scrollbar-track,
+#image-preview-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+#panel-selectors::-webkit-scrollbar-thumb,
+.comparator-inspector-tabs::-webkit-scrollbar-thumb,
+#image-preview-container::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--workspace-muted, #64748b) 35%, transparent);
+  border-radius: 999px;
+}
+@media (max-width: 1580px) {
+  .panel-target-btn,
+  #toolbar .toolbar-btn {
+    min-height: 35px;
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+  .workspace-stage-btn {
+    height: 31px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  #panel-selectors .panel-selector-chip {
+    padding-inline: 8px 6px;
+    font-size: 13px;
+  }
 }
 
 /* 4) Individual Panel Header — Enable True Container Queries so 4–8 Narrow Panes Never Clip */
@@ -7390,17 +7447,36 @@ body[data-composer-stretched="true"]:not([data-workspace-stage="review"]) #input
   }
   #panel-grid .panel-header-right .panel-expand-btn {
     padding: 0 7px;
-    min-width: 30px;
+    min-width: 28px;
+    height: 28px;
+  }
+  #panel-grid .panel-header-right .panel-only-target-btn,
+  #panel-grid .panel-header-right .panel-gemini-account-badge {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #panel-grid .panel-header-right button:not(.panel-expand-btn):not(.panel-only-target-btn):not(.panel-chatgpt-entry-btn):not(.panel-gemini-account-badge) {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
   }
 }
-@container (max-width: 375px) {
+@container (max-width: 420px) {
   #panel-grid .panel-header-right .panel-new-chat-btn,
+  #panel-grid .panel-header-right .open-provider-top-level-btn,
   #panel-grid .panel-header-right .panel-open-external-btn {
     display: none;
   }
   #panel-grid .panel-header-left .workspace-panel-status {
     padding: 0 6px;
     font-size: 11px;
+    line-height: 20px;
+  }
+}
+@container (max-width: 320px) {
+  #panel-grid .panel-header-right .panel-only-target-btn {
+    display: none;
   }
 }
 
@@ -7491,15 +7567,19 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   }
 }
 
-#panel-grid .panel-header-right .panel-chatgpt-entry-btn {
+#panel-grid .panel-header-right button.panel-chatgpt-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   width: auto;
-  height: 28px;
-  padding: 0 9px;
-  gap: 4px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
+  min-width: max-content;
+  height: 30px;
+  padding: 0 10px;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 650;
   line-height: 1;
   white-space: nowrap;
   border: 1px solid var(--workspace-border);
@@ -7508,44 +7588,45 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-#panel-grid .panel-header-right .panel-chatgpt-entry-btn .chatgpt-entry-svg,
+#panel-grid .panel-header-right button.panel-chatgpt-entry-btn .chatgpt-entry-svg,
 .history-svg-icon,
 .history-drawer-icon,
 .history-search-icon {
   flex: 0 0 auto;
 }
 
-#panel-grid .panel-header-right .panel-chatgpt-entry-btn[data-entry-mode="images"] {
-  border-color: color-mix(in srgb, var(--workspace-primary) 44%, var(--workspace-border));
+#panel-grid .panel-header-right button.panel-chatgpt-entry-btn[data-entry-mode="images"] {
+  border-color: color-mix(in srgb, var(--workspace-primary) 46%, var(--workspace-border));
   background: color-mix(in srgb, var(--workspace-primary) 14%, var(--workspace-card));
   color: var(--workspace-primary);
 }
 
-#panel-grid .panel-header-right .panel-chatgpt-entry-btn:hover {
+#panel-grid .panel-header-right button.panel-chatgpt-entry-btn:hover {
   border-color: var(--workspace-primary);
   background: color-mix(in srgb, var(--workspace-primary) 22%, var(--workspace-card));
 }
 
 @container (max-width: 470px) {
-  #panel-grid .panel-header-right .panel-chatgpt-entry-btn {
-    padding: 0 7px;
-    font-size: 11.5px;
+  #panel-grid .panel-header-right button.panel-chatgpt-entry-btn {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
   }
-  #panel-grid .panel-header-right .panel-chatgpt-entry-btn .chatgpt-entry-svg {
+  #panel-grid .panel-header-right button.panel-chatgpt-entry-btn .chatgpt-entry-svg {
     display: none;
   }
 }
 
 @container (max-width: 375px) {
-  #panel-grid .panel-header-right .panel-chatgpt-entry-btn {
+  #panel-grid .panel-header-right button.panel-chatgpt-entry-btn {
     height: 26px;
-    padding: 0 6.5px;
-    font-size: 11px;
+    padding: 0 7px;
+    font-size: 11.5px;
   }
 }
 
-@container (max-width: 235px) {
-  #panel-grid .panel-header-right .panel-chatgpt-entry-btn {
+@container (max-width: 225px) {
+  #panel-grid .panel-header-right button.panel-chatgpt-entry-btn {
     display: none;
   }
 }
@@ -8149,6 +8230,23 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
 
 [data-theme="dark"] .history-action-btn.is-restore {
   color: #2dd4bf;
+}
+
+.history-clear-btn,
+.history-filter-tab,
+.history-card-badge,
+.history-session-main,
+.history-session-ext,
+.history-action-btn,
+.director-chip,
+.optimizer-tab,
+.optimizer-lang-btn,
+.optimizer-mini-btn,
+.optimizer-primary-btn,
+.comparator-hdr-btn,
+.comparator-action-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .history-action-btn.is-restore:hover {
