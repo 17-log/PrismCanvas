@@ -1193,10 +1193,10 @@
     "message": "文件内容与格式不符：$1"
   },
   "msgDocumentTooLarge": {
-    "message": "单个文档大小不能超过10MB"
+    "message": "单个文档大小不能超过50MB"
   },
   "msgAttachmentTotalSizeExceeded": {
-    "message": "附件总大小不能超过25MB"
+    "message": "附件总大小不能超过100MB"
   },
   "msgAttachmentMaxCount": {
     "message": "最多可添加$1个附件"

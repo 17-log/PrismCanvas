@@ -3879,11 +3879,30 @@ export async function broadcastMessage(text, autoSubmit = true, targetPanel = nu
     await Promise.all(targetPanels.map(async (panel, targetIndex) => {
       const panelText = batch?.panelTexts?.get(panel.id)
         ?? (normalizedVariants ? normalizedVariants[targetIndex % normalizedVariants.length] : effectiveText);
+      const tracked = WORKSPACE_WEB_PROVIDERS.includes(panel.providerId);
+      const canAttach = supportsImageUpload(panel.providerId);
+
+      // ChatGPT's /images/ studio page is an image-only canvas; whenever the batch includes
+      // non-image document/file attachments (.xlsx, .pdf, .docx, .pptx, .zip, .csv, etc.),
+      // automatically switch any /images-mode ChatGPT panel to regular "对话" (https://chatgpt.com/)
+      // BEFORE registering workspaceDelivery (since forgetWorkspaceConversation clears stale deliveries!).
+      if (!panel.freshChatFailure && canAttach && panel.providerId === 'chatgpt' && attachments.some(isDocumentAttachment)) {
+        const activeFrameUrl = panel.currentUrl || panel.iframe?.getAttribute('src') || '';
+        const onImagesRoute = normalizeChatgptEntryMode(panel.chatgptEntryMode) === 'images' ||
+          /^https:\/\/chatgpt\.com\/images(?:\/|$|\?)/i.test(activeFrameUrl);
+        if (onImagesRoute) {
+          panel.chatgptEntryMode = 'chat';
+          panel.pendingImagesSidebarActivate = false;
+          syncPanelChatgptEntryControl(panel);
+          forgetWorkspaceConversation(panel);
+          scheduleWorkspaceSave();
+          reloadPanelIframe(panel, 'https://chatgpt.com/');
+        }
+      }
+
       const livePrevious = workspaceDelivery.get(panel.id);
       const previous = livePrevious?.key === draftKey &&
         (livePrevious === getDelivery(panel) || livePrevious.action === 'fill') ? livePrevious : null;
-      const tracked = WORKSPACE_WEB_PROVIDERS.includes(panel.providerId);
-      const canAttach = supportsImageUpload(panel.providerId);
       const workspace = tracked ? { action: autoSubmit ? 'submit' : 'fill' } : null;
       const delivery = {
         key: draftKey, text: panelText, requestId, action: autoSubmit ? 'submit' : 'fill',
@@ -4822,14 +4841,14 @@ function showAttachmentValidationError(file, validationResult) {
   const fileName = file?.name || 'file';
   switch (validationResult?.errorCode) {
     case 'image-too-large':
-      showToast('Image size must be less than 20MB');
+      showToast('Image size must be less than 25MB');
       break;
     case 'document-too-large':
-      showToast(getLocalizedText('msgDocumentTooLarge', 'Document size must be less than 10MB'));
+      showToast(getLocalizedText('msgDocumentTooLarge', 'Document size must be less than 50MB'));
       break;
     case 'total-size-exceeded':
       showToast(
-        getLocalizedText('msgAttachmentTotalSizeExceeded', 'Total attachment size cannot exceed 25MB')
+        getLocalizedText('msgAttachmentTotalSizeExceeded', 'Total attachment size cannot exceed 100MB')
       );
       break;
     case 'max-count':
@@ -9851,21 +9870,27 @@ function loadHistoryBatchIntoComposer(entry, { silentToast = false } = {}) {
   if (Array.isArray(entry.attachments)) {
     const now = Date.now();
     uploadedAttachments = entry.attachments
-      .filter((att) => att && (att.dataUrl || att.kind === 'document'))
+      .filter((att) => att && (
+        att.dataUrl ||
+        (att.kind === 'document' && (att.bytes || typeof att.textContent === 'string'))
+      ))
       .slice(0, MAX_ATTACHMENT_COUNT)
       .map((att, idx) => ({
         id: `${now}_hist_${idx}_${Math.random().toString(36).slice(2, 8)}`,
         kind: att.kind || 'image',
         name: att.name || `history-ref-${idx + 1}.png`,
-        type: att.type || 'image/png',
-        ext: att.ext || '.png',
+        type: att.type || (att.kind === 'document' ? 'application/octet-stream' : 'image/png'),
+        ext: att.ext || (att.kind === 'document' ? '' : '.png'),
         size: att.size || (typeof att.dataUrl === 'string' ? Math.round((att.dataUrl.length * 3) / 4) : 0),
+        badge: att.badge || '',
+        badgeTone: att.badgeTone || '',
         dataUrl: att.dataUrl || '',
         originalDataUrl: att.dataUrl || '',
         role: att.role && REFERENCE_ROLE_MAP[att.role] ? att.role : 'none',
         annotated: false,
         paddedRatio: 'orig',
-        ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : {})
+        ...(att.bytes ? { bytes: att.bytes } : {}),
+        ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : { isPlainText: Boolean(att.isPlainText) })
       }));
   } else {
     uploadedAttachments = [];

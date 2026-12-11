@@ -2,18 +2,18 @@
  * Attachment validation, MIME normalization, HTML `accept` matching,
  * formatting helpers, and Open Mode handoff guards for PrismCanvas.
  *
- * Supports mixed image + document uploads with zero runtime dependencies.
+ * Supports mixed image + universal document/file uploads with zero runtime dependencies.
  */
 
-export const MAX_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB per image
-export const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024; // 10 MB per document
-export const MAX_TOTAL_ATTACHMENT_SIZE = 25 * 1024 * 1024; // 25 MB combined
+export const MAX_IMAGE_SIZE = 25 * 1024 * 1024; // 25 MB per image
+export const MAX_DOCUMENT_SIZE = 50 * 1024 * 1024; // 50 MB per document / file
+export const MAX_TOTAL_ATTACHMENT_SIZE = 100 * 1024 * 1024; // 100 MB combined
 export const MAX_ATTACHMENT_COUNT = 10;
-export const MAX_DOCUMENT_COUNT = 5;
+export const MAX_DOCUMENT_COUNT = 10;
 export const MAX_API_INLINE_TEXT_SIZE = 200 * 1024; // 200 KB per plain-text file
 export const MAX_OPEN_MODE_HANDOFF_BYTES = 4 * 1024 * 1024; // 4 MB safe storage.session budget
 
-const IMAGE_MIME_BY_EXTENSION = Object.freeze({
+export const IMAGE_MIME_BY_EXTENSION = Object.freeze({
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -24,185 +24,193 @@ const IMAGE_MIME_BY_EXTENSION = Object.freeze({
   '.tif': 'image/tiff',
   '.tiff': 'image/tiff',
   '.heic': 'image/heic',
-  '.heif': 'image/heif'
+  '.heif': 'image/heif',
+  '.ico': 'image/x-icon'
 });
 
-const BLOCKED_IMAGE_MIMES = new Set(['image/svg+xml']);
-const BLOCKED_EXTENSIONS = new Set([
-  '.svg',
-  '.html',
-  '.htm',
-  '.xhtml',
-  '.js',
-  '.mjs',
-  '.cjs',
-  '.ts',
+// SVGs are uploaded as File attachments ('document' kind) rather than rendered inline via raw data:image/svg+xml
+const NON_RASTER_IMAGE_MIMES = new Set(['image/svg+xml']);
+
+// Only raw OS native binary executables are blocked; all Office, spreadsheet, archive, code, media & custom files are allowed.
+const EXECUTABLE_BLOCKED_EXTENSIONS = new Set([
   '.exe',
-  '.dmg',
-  '.app',
-  '.sh',
-  '.bat',
-  '.cmd',
-  '.zip',
-  '.tar',
-  '.gz',
-  '.rar',
-  '.7z',
-  '.doc',
-  '.xls',
-  '.ppt'
+  '.msi',
+  '.dll',
+  '.sys',
+  '.scr',
+  '.com',
+  '.pif',
+  '.cpl'
 ]);
 
+function docSpec(ext, mimeType, badge, badgeTone, isPlainText = false) {
+  return Object.freeze({
+    ext,
+    mimeType,
+    isPlainText,
+    badge,
+    badgeTone
+  });
+}
+
 export const DOCUMENT_TYPE_REGISTRY = Object.freeze({
-  '.pdf': Object.freeze({
-    ext: '.pdf',
-    mimeType: 'application/pdf',
-    allowedMimes: Object.freeze(['application/pdf', '', 'application/octet-stream']),
-    isPlainText: false,
-    badge: 'PDF',
-    badgeTone: 'pdf',
-    magicBytes: Object.freeze([0x25, 0x50, 0x44, 0x46, 0x2d]) // %PDF-
-  }),
-  '.docx': Object.freeze({
-    ext: '.docx',
-    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    allowedMimes: Object.freeze([
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      '',
-      'application/octet-stream',
-      'application/zip',
-      'application/x-zip-compressed'
-    ]),
-    isPlainText: false,
-    badge: 'DOCX',
-    badgeTone: 'docx',
-    magicBytes: Object.freeze([0x50, 0x4b, 0x03, 0x04]) // PK\x03\x04
-  }),
-  '.txt': Object.freeze({
-    ext: '.txt',
-    mimeType: 'text/plain',
-    allowedMimes: Object.freeze(['text/plain', '']),
-    isPlainText: true,
-    badge: 'TXT',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.md': Object.freeze({
-    ext: '.md',
-    mimeType: 'text/markdown',
-    allowedMimes: Object.freeze(['text/markdown', 'text/x-markdown', 'text/plain', '']),
-    isPlainText: true,
-    badge: 'MD',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.markdown': Object.freeze({
-    ext: '.markdown',
-    mimeType: 'text/markdown',
-    allowedMimes: Object.freeze(['text/markdown', 'text/x-markdown', 'text/plain', '']),
-    isPlainText: true,
-    badge: 'MD',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.csv': Object.freeze({
-    ext: '.csv',
-    mimeType: 'text/csv',
-    allowedMimes: Object.freeze([
-      'text/csv',
-      'application/csv',
-      'application/vnd.ms-excel',
-      'text/plain',
-      ''
-    ]),
-    isPlainText: true,
-    badge: 'CSV',
-    badgeTone: 'csv',
-    magicBytes: null
-  }),
-  '.json': Object.freeze({
-    ext: '.json',
-    mimeType: 'application/json',
-    allowedMimes: Object.freeze(['application/json', 'text/json', 'text/plain', '']),
-    isPlainText: true,
-    badge: 'JSON',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.yaml': Object.freeze({
-    ext: '.yaml',
-    mimeType: 'text/yaml',
-    allowedMimes: Object.freeze([
-      'text/yaml',
-      'application/yaml',
-      'application/x-yaml',
-      'text/x-yaml',
-      'text/plain',
-      ''
-    ]),
-    isPlainText: true,
-    badge: 'YAML',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.yml': Object.freeze({
-    ext: '.yml',
-    mimeType: 'text/yaml',
-    allowedMimes: Object.freeze([
-      'text/yaml',
-      'application/yaml',
-      'application/x-yaml',
-      'text/x-yaml',
-      'text/plain',
-      ''
-    ]),
-    isPlainText: true,
-    badge: 'YAML',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.xml': Object.freeze({
-    ext: '.xml',
-    mimeType: 'application/xml',
-    allowedMimes: Object.freeze(['application/xml', 'text/xml', 'text/plain', '']),
-    isPlainText: true,
-    badge: 'XML',
-    badgeTone: 'text',
-    magicBytes: null
-  }),
-  '.tsv': Object.freeze({
-    ext: '.tsv',
-    mimeType: 'text/tab-separated-values',
-    allowedMimes: Object.freeze(['text/tab-separated-values', 'text/plain', '']),
-    isPlainText: true,
-    badge: 'TSV',
-    badgeTone: 'csv',
-    magicBytes: null
-  }),
-  '.log': Object.freeze({
-    ext: '.log',
-    mimeType: 'text/plain',
-    allowedMimes: Object.freeze(['text/plain', '']),
-    isPlainText: true,
-    badge: 'LOG',
-    badgeTone: 'text',
-    magicBytes: null
-  })
+  // PDF
+  '.pdf': docSpec('.pdf', 'application/pdf', 'PDF', 'pdf', false),
+
+  // Spreadsheets (Excel, WPS, OpenDocument, Apple Numbers, CSV/TSV)
+  '.xlsx': docSpec(
+    '.xlsx',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'XLSX',
+    'xlsx',
+    false
+  ),
+  '.xls': docSpec('.xls', 'application/vnd.ms-excel', 'XLS', 'xlsx', false),
+  '.xlsm': docSpec('.xlsm', 'application/vnd.ms-excel.sheet.macroenabled.12', 'XLSM', 'xlsx', false),
+  '.xlsb': docSpec('.xlsb', 'application/vnd.ms-excel.sheet.binary.macroenabled.12', 'XLSB', 'xlsx', false),
+  '.ods': docSpec('.ods', 'application/vnd.oasis.opendocument.spreadsheet', 'ODS', 'xlsx', false),
+  '.numbers': docSpec('.numbers', 'application/vnd.apple.numbers', 'NUM', 'xlsx', false),
+  '.csv': docSpec('.csv', 'text/csv', 'CSV', 'csv', true),
+  '.tsv': docSpec('.tsv', 'text/tab-separated-values', 'TSV', 'csv', true),
+
+  // Word / Rich Text / E-books
+  '.docx': docSpec(
+    '.docx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'DOCX',
+    'docx',
+    false
+  ),
+  '.doc': docSpec('.doc', 'application/msword', 'DOC', 'docx', false),
+  '.odt': docSpec('.odt', 'application/vnd.oasis.opendocument.text', 'ODT', 'docx', false),
+  '.rtf': docSpec('.rtf', 'application/rtf', 'RTF', 'docx', false),
+  '.pages': docSpec('.pages', 'application/vnd.apple.pages', 'PAGE', 'docx', false),
+  '.epub': docSpec('.epub', 'application/epub+zip', 'EPUB', 'docx', false),
+
+  // Presentations (PowerPoint, OpenDocument, Keynote)
+  '.pptx': docSpec(
+    '.pptx',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'PPTX',
+    'pptx',
+    false
+  ),
+  '.ppt': docSpec('.ppt', 'application/vnd.ms-powerpoint', 'PPT', 'pptx', false),
+  '.odp': docSpec('.odp', 'application/vnd.oasis.opendocument.presentation', 'ODP', 'pptx', false),
+  '.key': docSpec('.key', 'application/vnd.apple.keynote', 'KEY', 'pptx', false),
+
+  // Archives & Packages
+  '.zip': docSpec('.zip', 'application/zip', 'ZIP', 'archive', false),
+  '.rar': docSpec('.rar', 'application/vnd.rar', 'RAR', 'archive', false),
+  '.7z': docSpec('.7z', 'application/x-7z-compressed', '7Z', 'archive', false),
+  '.tar': docSpec('.tar', 'application/x-tar', 'TAR', 'archive', false),
+  '.gz': docSpec('.gz', 'application/gzip', 'GZ', 'archive', false),
+  '.tgz': docSpec('.tgz', 'application/gzip', 'TGZ', 'archive', false),
+  '.bz2': docSpec('.bz2', 'application/x-bzip2', 'BZ2', 'archive', false),
+  '.xz': docSpec('.xz', 'application/x-xz', 'XZ', 'archive', false),
+
+  // Vector / Audio / Video Media
+  '.svg': docSpec('.svg', 'image/svg+xml', 'SVG', 'media', true),
+  '.mp3': docSpec('.mp3', 'audio/mpeg', 'MP3', 'media', false),
+  '.wav': docSpec('.wav', 'audio/wav', 'WAV', 'media', false),
+  '.m4a': docSpec('.m4a', 'audio/mp4', 'M4A', 'media', false),
+  '.aac': docSpec('.aac', 'audio/aac', 'AAC', 'media', false),
+  '.ogg': docSpec('.ogg', 'audio/ogg', 'OGG', 'media', false),
+  '.flac': docSpec('.flac', 'audio/flac', 'FLAC', 'media', false),
+  '.mp4': docSpec('.mp4', 'video/mp4', 'MP4', 'media', false),
+  '.mov': docSpec('.mov', 'video/quicktime', 'MOV', 'media', false),
+  '.webm': docSpec('.webm', 'video/webm', 'WEBM', 'media', false),
+  '.mkv': docSpec('.mkv', 'video/x-matroska', 'MKV', 'media', false),
+  '.avi': docSpec('.avi', 'video/x-msvideo', 'AVI', 'media', false),
+
+  // Plain Text, Structured Data & Config
+  '.txt': docSpec('.txt', 'text/plain', 'TXT', 'text', true),
+  '.md': docSpec('.md', 'text/markdown', 'MD', 'text', true),
+  '.markdown': docSpec('.markdown', 'text/markdown', 'MD', 'text', true),
+  '.json': docSpec('.json', 'application/json', 'JSON', 'code', true),
+  '.jsonl': docSpec('.jsonl', 'application/x-ndjson', 'JSONL', 'code', true),
+  '.ndjson': docSpec('.ndjson', 'application/x-ndjson', 'JSONL', 'code', true),
+  '.yaml': docSpec('.yaml', 'text/yaml', 'YAML', 'code', true),
+  '.yml': docSpec('.yml', 'text/yaml', 'YAML', 'code', true),
+  '.xml': docSpec('.xml', 'application/xml', 'XML', 'code', true),
+  '.toml': docSpec('.toml', 'application/toml', 'TOML', 'code', true),
+  '.ini': docSpec('.ini', 'text/plain', 'INI', 'text', true),
+  '.cfg': docSpec('.cfg', 'text/plain', 'CFG', 'text', true),
+  '.conf': docSpec('.conf', 'text/plain', 'CONF', 'text', true),
+  '.env': docSpec('.env', 'text/plain', 'ENV', 'text', true),
+  '.log': docSpec('.log', 'text/plain', 'LOG', 'text', true),
+
+  // Source Code & Scripts
+  '.html': docSpec('.html', 'text/html', 'HTML', 'code', true),
+  '.htm': docSpec('.htm', 'text/html', 'HTML', 'code', true),
+  '.xhtml': docSpec('.xhtml', 'application/xhtml+xml', 'XHTML', 'code', true),
+  '.css': docSpec('.css', 'text/css', 'CSS', 'code', true),
+  '.scss': docSpec('.scss', 'text/x-scss', 'SCSS', 'code', true),
+  '.less': docSpec('.less', 'text/x-less', 'LESS', 'code', true),
+  '.js': docSpec('.js', 'text/javascript', 'JS', 'code', true),
+  '.mjs': docSpec('.mjs', 'text/javascript', 'MJS', 'code', true),
+  '.cjs': docSpec('.cjs', 'text/javascript', 'CJS', 'code', true),
+  '.jsx': docSpec('.jsx', 'text/jsx', 'JSX', 'code', true),
+  '.ts': docSpec('.ts', 'text/typescript', 'TS', 'code', true),
+  '.tsx': docSpec('.tsx', 'text/tsx', 'TSX', 'code', true),
+  '.vue': docSpec('.vue', 'text/plain', 'VUE', 'code', true),
+  '.svelte': docSpec('.svelte', 'text/plain', 'SVLT', 'code', true),
+  '.py': docSpec('.py', 'text/x-python', 'PY', 'code', true),
+  '.ipynb': docSpec('.ipynb', 'application/x-ipynb+json', 'IPYNB', 'code', true),
+  '.sql': docSpec('.sql', 'application/sql', 'SQL', 'code', true),
+  '.graphql': docSpec('.graphql', 'application/graphql', 'GQL', 'code', true),
+  '.java': docSpec('.java', 'text/x-java-source', 'JAVA', 'code', true),
+  '.kt': docSpec('.kt', 'text/x-kotlin', 'KT', 'code', true),
+  '.swift': docSpec('.swift', 'text/x-swift', 'SWIFT', 'code', true),
+  '.go': docSpec('.go', 'text/x-go', 'GO', 'code', true),
+  '.rs': docSpec('.rs', 'text/x-rustsrc', 'RS', 'code', true),
+  '.c': docSpec('.c', 'text/x-c', 'C', 'code', true),
+  '.h': docSpec('.h', 'text/x-c', 'H', 'code', true),
+  '.cpp': docSpec('.cpp', 'text/x-c++src', 'CPP', 'code', true),
+  '.hpp': docSpec('.hpp', 'text/x-c++hdr', 'HPP', 'code', true),
+  '.cs': docSpec('.cs', 'text/x-csharp', 'CS', 'code', true),
+  '.php': docSpec('.php', 'text/x-php', 'PHP', 'code', true),
+  '.rb': docSpec('.rb', 'text/x-ruby', 'RB', 'code', true),
+  '.sh': docSpec('.sh', 'text/x-shellscript', 'SH', 'code', true),
+  '.bash': docSpec('.bash', 'text/x-shellscript', 'BASH', 'code', true),
+  '.zsh': docSpec('.zsh', 'text/x-shellscript', 'ZSH', 'code', true),
+  '.ps1': docSpec('.ps1', 'text/plain', 'PS1', 'code', true),
+  '.bat': docSpec('.bat', 'text/plain', 'BAT', 'code', true),
+  '.cmd': docSpec('.cmd', 'text/plain', 'CMD', 'code', true),
+  '.r': docSpec('.r', 'text/x-r', 'R', 'code', true),
+  '.lua': docSpec('.lua', 'text/x-lua', 'LUA', 'code', true),
+  '.dart': docSpec('.dart', 'text/x-dart', 'DART', 'code', true)
 });
+
+const MIME_TO_DOC_SPEC = (() => {
+  const map = new Map();
+  for (const spec of Object.values(DOCUMENT_TYPE_REGISTRY)) {
+    if (!map.has(spec.mimeType)) {
+      map.set(spec.mimeType, spec);
+    }
+  }
+  // Common WPS Office / legacy Windows MIME aliases
+  map.set('application/wps-office.xlsx', DOCUMENT_TYPE_REGISTRY['.xlsx']);
+  map.set('application/kset', DOCUMENT_TYPE_REGISTRY['.xlsx']);
+  map.set('application/wps-office.xls', DOCUMENT_TYPE_REGISTRY['.xls']);
+  map.set('application/wps-office.docx', DOCUMENT_TYPE_REGISTRY['.docx']);
+  map.set('application/kswps', DOCUMENT_TYPE_REGISTRY['.docx']);
+  map.set('application/wps-office.doc', DOCUMENT_TYPE_REGISTRY['.doc']);
+  map.set('application/wps-office.pptx', DOCUMENT_TYPE_REGISTRY['.pptx']);
+  map.set('application/ksdps', DOCUMENT_TYPE_REGISTRY['.pptx']);
+  map.set('application/wps-office.ppt', DOCUMENT_TYPE_REGISTRY['.ppt']);
+  map.set('application/x-zip-compressed', DOCUMENT_TYPE_REGISTRY['.zip']);
+  map.set('application/x-rar-compressed', DOCUMENT_TYPE_REGISTRY['.rar']);
+  return map;
+})();
 
 export const SUPPORTED_DOCUMENT_EXTENSIONS = Object.freeze(Object.keys(DOCUMENT_TYPE_REGISTRY));
 export const SUPPORTED_PLAIN_TEXT_EXTENSIONS = Object.freeze(
   SUPPORTED_DOCUMENT_EXTENSIONS.filter(ext => DOCUMENT_TYPE_REGISTRY[ext].isPlainText)
 );
 
-export const UNIFIED_FILE_INPUT_ACCEPT = [
-  'image/*',
-  '.heic',
-  '.heif',
-  '.tif',
-  '.tiff',
-  ...SUPPORTED_DOCUMENT_EXTENSIONS
-].join(',');
+// Empty accept string lets macOS Finder & Windows Explorer select ALL file formats without graying out any file!
+export const UNIFIED_FILE_INPUT_ACCEPT = '';
 
 export const API_PANEL_FILE_INPUT_ACCEPT = [
   'image/*',
@@ -223,7 +231,7 @@ export function normalizeMimeType(mimeType) {
 }
 
 /**
- * Extracts lowercase extension with leading dot (e.g. ".pdf"), or "" if none.
+ * Extracts lowercase extension with leading dot (e.g. ".xlsx"), or "" if none.
  *
  * @param {string} filename
  * @returns {string}
@@ -242,7 +250,7 @@ export function getFileExtension(filename) {
 }
 
 function resolveAttachmentExtension(item) {
-  if (typeof item?.ext === 'string' && /^\.[a-z0-9]+$/i.test(item.ext.trim())) {
+  if (typeof item?.ext === 'string' && /^\.[a-z0-9_-]+$/i.test(item.ext.trim())) {
     return item.ext.trim().toLowerCase();
   }
   return getFileExtension(item?.name || '');
@@ -261,14 +269,17 @@ export function normalizeAttachmentKind(item) {
   if (item.kind === 'image' || item.kind === 'document') {
     return item.kind;
   }
+  const ext = getFileExtension(item.name || '');
+  if (ext === '.svg') {
+    return 'document';
+  }
   const mime = normalizeMimeType(item.type || item.mimeType || '');
-  if (mime.startsWith('image/') && !BLOCKED_IMAGE_MIMES.has(mime)) {
+  if (mime.startsWith('image/') && !NON_RASTER_IMAGE_MIMES.has(mime)) {
     return 'image';
   }
   if (typeof item.dataUrl === 'string' && /^data:image\/(?!svg\+xml)/i.test(item.dataUrl)) {
     return 'image';
   }
-  const ext = getFileExtension(item.name || '');
   if (ext && Object.prototype.hasOwnProperty.call(IMAGE_MIME_BY_EXTENSION, ext)) {
     return 'image';
   }
@@ -284,7 +295,7 @@ export function isDocumentAttachment(item) {
 }
 
 /**
- * Checks whether an attachment is a supported UTF-8 plain-text document.
+ * Checks whether an attachment is a UTF-8/UTF-16 plain-text document.
  *
  * @param {object} item
  * @returns {boolean}
@@ -308,22 +319,45 @@ export function isPlainTextDocument(item) {
   }
   const mime = normalizeMimeType(item.type || item.mimeType || '');
   return (
-    mime === 'text/plain' ||
-    mime === 'text/markdown' ||
-    mime === 'text/x-markdown' ||
-    mime === 'text/csv' ||
+    mime.startsWith('text/') ||
     mime === 'application/csv' ||
     mime === 'application/json' ||
-    mime === 'text/yaml' ||
     mime === 'application/yaml' ||
+    mime === 'application/x-yaml' ||
     mime === 'application/xml' ||
-    mime === 'text/xml' ||
-    mime === 'text/tab-separated-values'
+    mime === 'application/sql' ||
+    mime === 'application/toml' ||
+    mime === 'application/x-ndjson' ||
+    mime === 'application/x-ipynb+json'
   );
+}
+
+function buildFallbackBadge(ext, rawMime) {
+  if (ext && ext.length > 1) {
+    return ext.slice(1, 5).toUpperCase();
+  }
+  if (rawMime.startsWith('audio/')) return 'AUD';
+  if (rawMime.startsWith('video/')) return 'VID';
+  if (rawMime.startsWith('text/')) return 'TXT';
+  return 'FILE';
+}
+
+function inferBadgeToneFromMimeOrExt(ext, rawMime) {
+  if (rawMime.startsWith('audio/') || rawMime.startsWith('video/')) return 'media';
+  if (rawMime.includes('spreadsheet') || rawMime.includes('excel')) return 'xlsx';
+  if (rawMime.includes('presentation') || rawMime.includes('powerpoint')) return 'pptx';
+  if (rawMime.includes('word') || rawMime.includes('msword') || rawMime.includes('richtext')) return 'docx';
+  if (rawMime.includes('pdf')) return 'pdf';
+  if (rawMime.includes('zip') || rawMime.includes('compressed') || rawMime.includes('tar') || rawMime.includes('rar')) return 'archive';
+  if (rawMime.includes('json') || rawMime.includes('xml') || rawMime.includes('javascript') || rawMime.includes('script')) return 'code';
+  if (ext && /^\.(?:psd|ai|fig|sketch|xd|blend|stl|obj|glb|gltf)$/i.test(ext)) return 'media';
+  return 'text';
 }
 
 /**
  * Synchronously classifies a File/file-like candidate by extension and MIME.
+ * Accepts all raster images, all registered Office/code/archive/media formats,
+ * and falls back cleanly to generic document upload for any non-executable file!
  *
  * @param {{ name?: string, type?: string, size?: number }} file
  * @returns {object}
@@ -337,16 +371,13 @@ export function classifyAttachmentCandidate(file) {
   const ext = getFileExtension(name);
   const rawMime = normalizeMimeType(file.type || '');
 
-  if (BLOCKED_EXTENSIONS.has(ext) || BLOCKED_IMAGE_MIMES.has(rawMime)) {
+  if (EXECUTABLE_BLOCKED_EXTENSIONS.has(ext) || rawMime === 'application/x-msdownload' || rawMime === 'application/x-dosexec') {
     return { ok: false, errorCode: 'unsupported-type', ext, mimeType: rawMime };
   }
 
-  // Supported document by extension
+  // 1. Known document/file extension in registry (normalizes WPS Office / generic OS MIME to canonical IANA MIME!)
   if (ext && Object.prototype.hasOwnProperty.call(DOCUMENT_TYPE_REGISTRY, ext)) {
     const spec = DOCUMENT_TYPE_REGISTRY[ext];
-    if (!spec.allowedMimes.includes(rawMime)) {
-      return { ok: false, errorCode: 'unsupported-type', ext, mimeType: rawMime };
-    }
     return {
       ok: true,
       kind: 'document',
@@ -355,12 +386,12 @@ export function classifyAttachmentCandidate(file) {
       isPlainText: spec.isPlainText,
       badge: spec.badge,
       badgeTone: spec.badgeTone,
-      magicBytes: spec.magicBytes
+      magicBytes: null
     };
   }
 
-  // Supported image by MIME or extension (with empty/octet-stream MIME fallback)
-  if (rawMime.startsWith('image/')) {
+  // 2. Raster image by MIME or extension (excluding image/svg+xml which is handled above as SVG document)
+  if (rawMime.startsWith('image/') && !NON_RASTER_IMAGE_MIMES.has(rawMime)) {
     return {
       ok: true,
       kind: 'image',
@@ -373,11 +404,7 @@ export function classifyAttachmentCandidate(file) {
     };
   }
 
-  if (
-    ext &&
-    Object.prototype.hasOwnProperty.call(IMAGE_MIME_BY_EXTENSION, ext) &&
-    (rawMime === '' || rawMime === 'application/octet-stream')
-  ) {
+  if (ext && Object.prototype.hasOwnProperty.call(IMAGE_MIME_BY_EXTENSION, ext)) {
     return {
       ok: true,
       kind: 'image',
@@ -390,41 +417,38 @@ export function classifyAttachmentCandidate(file) {
     };
   }
 
-  // Clipboard/nameless document with explicit canonical MIME (e.g. text/plain, application/pdf)
-  if (!ext && rawMime) {
-    if (rawMime === 'application/pdf') {
-      const spec = DOCUMENT_TYPE_REGISTRY['.pdf'];
-      return {
-        ok: true,
-        kind: 'document',
-        ext: spec.ext,
-        mimeType: spec.mimeType,
-        isPlainText: false,
-        badge: spec.badge,
-        badgeTone: spec.badgeTone,
-        magicBytes: spec.magicBytes
-      };
-    }
-    if (rawMime === DOCUMENT_TYPE_REGISTRY['.docx'].mimeType) {
-      const spec = DOCUMENT_TYPE_REGISTRY['.docx'];
-      return {
-        ok: true,
-        kind: 'document',
-        ext: spec.ext,
-        mimeType: spec.mimeType,
-        isPlainText: false,
-        badge: spec.badge,
-        badgeTone: spec.badgeTone,
-        magicBytes: spec.magicBytes
-      };
-    }
+  // 3. Known MIME without extension (e.g. clipboard document paste)
+  if (rawMime && MIME_TO_DOC_SPEC.has(rawMime)) {
+    const spec = MIME_TO_DOC_SPEC.get(rawMime);
+    return {
+      ok: true,
+      kind: 'document',
+      ext: ext || spec.ext,
+      mimeType: spec.mimeType,
+      isPlainText: spec.isPlainText,
+      badge: spec.badge,
+      badgeTone: spec.badgeTone,
+      magicBytes: null
+    };
   }
 
-  return { ok: false, errorCode: 'unsupported-type', ext, mimeType: rawMime };
+  // 4. Universal fallback for any other legitimate attachment (.psd, .parquet, .sqlite, .xmind, .fig, custom data files, etc.)
+  const isTextLike = rawMime.startsWith('text/');
+  return {
+    ok: true,
+    kind: 'document',
+    ext: ext || '',
+    mimeType: rawMime || 'application/octet-stream',
+    isPlainText: isTextLike,
+    badge: buildFallbackBadge(ext, rawMime),
+    badgeTone: inferBadgeToneFromMimeOrExt(ext, rawMime),
+    magicBytes: null
+  };
 }
 
 /**
- * Validates raw document bytes with magic-byte or UTF-8 non-binary probing.
+ * Validates raw document bytes and extracts textContent for plain-text documents
+ * (supporting both UTF-8 and Excel UTF-16LE/BE exports).
  *
  * @param {ArrayBuffer | Uint8Array} inputBytes
  * @param {object} classification - Output from classifyAttachmentCandidate.
@@ -450,35 +474,37 @@ export function validateAttachmentBytes(inputBytes, classification) {
     return { ok: false, errorCode: 'invalid-file-content' };
   }
 
-  if (Array.isArray(classification.magicBytes) || Object.isFrozen(classification.magicBytes)) {
-    const magic = classification.magicBytes;
-    if (magic && magic.length > 0) {
-      if (view.byteLength < magic.length) {
-        return { ok: false, errorCode: 'invalid-file-content' };
+  if (classification.isPlainText) {
+    try {
+      // Support UTF-16LE (FF FE) and UTF-16BE (FE FF) exported by Excel "Unicode Text (.txt/.csv/.tsv)"
+      if (view.byteLength >= 2 && view[0] === 0xff && view[1] === 0xfe) {
+        const textContent = new TextDecoder('utf-16le', { fatal: false }).decode(view.subarray(2));
+        return { ok: true, textContent };
       }
-      for (let i = 0; i < magic.length; i += 1) {
-        if (view[i] !== magic[i]) {
-          return { ok: false, errorCode: 'invalid-file-content' };
+      if (view.byteLength >= 2 && view[0] === 0xfe && view[1] === 0xff) {
+        const textContent = new TextDecoder('utf-16be', { fatal: false }).decode(view.subarray(2));
+        return { ok: true, textContent };
+      }
+
+      // If a file with a text extension actually contains binary bytes (e.g. NUL bytes without UTF-16 BOM),
+      // still allow uploading it as a binary file rather than rejecting the user's file!
+      const probeLen = Math.min(view.byteLength, 32768);
+      let hasNullByte = false;
+      for (let i = 0; i < probeLen; i += 1) {
+        if (view[i] === 0x00) {
+          hasNullByte = true;
+          break;
         }
       }
-      return { ok: true };
-    }
-  }
-
-  if (classification.isPlainText) {
-    // Reject binary files masquerading as text (NUL byte probe in first 8 KB and full scan up to 64 KB)
-    const probeLen = Math.min(view.byteLength, 65536);
-    for (let i = 0; i < probeLen; i += 1) {
-      if (view[i] === 0x00) {
-        return { ok: false, errorCode: 'invalid-file-content' };
+      if (hasNullByte) {
+        return { ok: true };
       }
-    }
-    try {
+
       const decoder = new TextDecoder('utf-8', { fatal: false });
       const textContent = decoder.decode(view);
       return { ok: true, textContent };
     } catch {
-      return { ok: false, errorCode: 'invalid-file-content' };
+      return { ok: true };
     }
   }
 
@@ -592,19 +618,18 @@ export async function validateAttachmentFile(file, existingAttachments = [], opt
       };
     }
 
+    const hasDecodedText = typeof contentCheck.textContent === 'string';
     return {
       ok: true,
       kind: 'document',
       ext: classification.ext,
       mimeType: classification.mimeType,
-      isPlainText: classification.isPlainText,
+      isPlainText: Boolean(classification.isPlainText && hasDecodedText),
       badge: classification.badge,
       badgeTone: classification.badgeTone,
       size: bytes.byteLength,
       bytes,
-      ...(typeof contentCheck.textContent === 'string'
-        ? { textContent: contentCheck.textContent }
-        : {})
+      ...(hasDecodedText ? { textContent: contentCheck.textContent } : {})
     };
   }
 
@@ -646,7 +671,7 @@ export function formatFileSize(bytes) {
  * Returns badge label and tone for a document attachment.
  *
  * @param {object} attachment
- * @returns {{ label: string, tone: 'pdf' | 'docx' | 'csv' | 'text' }}
+ * @returns {{ label: string, tone: string }}
  */
 export function getAttachmentBadge(attachment) {
   if (attachment?.badge && attachment?.badgeTone) {
@@ -658,30 +683,24 @@ export function getAttachmentBadge(attachment) {
     return { label: spec.badge, tone: spec.badgeTone };
   }
   const mime = normalizeMimeType(attachment?.type || attachment?.mimeType || '');
-  if (mime === 'application/pdf') {
-    return { label: 'PDF', tone: 'pdf' };
+  if (mime && MIME_TO_DOC_SPEC.has(mime)) {
+    const spec = MIME_TO_DOC_SPEC.get(mime);
+    return { label: spec.badge, tone: spec.badgeTone };
   }
-  if (mime === DOCUMENT_TYPE_REGISTRY['.docx'].mimeType) {
-    return { label: 'DOCX', tone: 'docx' };
-  }
-  if (mime === 'text/csv' || mime === 'application/csv') {
-    return { label: 'CSV', tone: 'csv' };
-  }
-  return { label: 'DOC', tone: 'text' };
+  return {
+    label: buildFallbackBadge(ext, mime),
+    tone: inferBadgeToneFromMimeOrExt(ext, mime)
+  };
 }
 
 /**
  * Standard HTML `<input type="file" accept="...">` matching algorithm.
- *
- * Accepts either a DOM input element (reading its `accept` attribute/property)
- * or a raw accept string, plus a File or attachment metadata object.
  *
  * @param {HTMLInputElement | string | null | undefined} inputOrAccept
  * @param {{ name?: string, type?: string, mimeType?: string, ext?: string }} fileOrMeta
  * @returns {boolean}
  */
 export function matchesInputAccept(inputOrAccept, fileOrMeta) {
-  // An empty accept string is valid and means "any file", as for <input accept="">.
   if (inputOrAccept === null || inputOrAccept === undefined || !fileOrMeta) {
     return false;
   }
@@ -728,17 +747,16 @@ export function matchesInputAccept(inputOrAccept, fileOrMeta) {
   }
 
   for (const token of tokens) {
-    if (token === '*/*') {
+    if (token === '*/*' || token === '*') {
       return true;
     }
     if (token.startsWith('.')) {
       if (fileExt && fileExt === token) {
         return true;
       }
-      // Also match when a file has canonical MIME matching the extension token
       if (!fileExt && fileMime) {
-        const docSpec = DOCUMENT_TYPE_REGISTRY[token];
-        if (docSpec && docSpec.mimeType === fileMime) {
+        const spec = DOCUMENT_TYPE_REGISTRY[token];
+        if (spec && spec.mimeType === fileMime) {
           return true;
         }
         const imgMime = IMAGE_MIME_BY_EXTENSION[token];
@@ -749,7 +767,7 @@ export function matchesInputAccept(inputOrAccept, fileOrMeta) {
       continue;
     }
     if (token.endsWith('/*')) {
-      const prefix = token.slice(0, -1); // e.g. "image/" or "text/"
+      const prefix = token.slice(0, -1);
       if (fileMime && fileMime.startsWith(prefix)) {
         return true;
       }
@@ -788,7 +806,6 @@ export function formatInlineTextDocumentBlock(attachment, textContent, maxBytes 
     truncated = true;
   }
 
-  // Choose a fence longer than any backtick run in body so markdown/code blocks never break out.
   let fence = '```';
   const matches = body.match(/`{3,}/g);
   if (matches) {
@@ -807,8 +824,6 @@ export function formatInlineTextDocumentBlock(attachment, textContent, maxBytes 
 
 /**
  * Filters and serializes attachments safely for chrome.storage.session handoff during Open Mode switch.
- * Never attempts to JSON-serialize raw ArrayBuffers and enforces a strict byte cap so session storage
- * never hits the MV3 10 MB quota error.
  *
  * @param {Array<object>} attachments
  * @param {number} [maxTotalBytes=MAX_OPEN_MODE_HANDOFF_BYTES]
@@ -828,7 +843,6 @@ export function prepareAttachmentsForOpenModeHandoff(attachments = [], maxTotalB
     const kind = normalizeAttachmentKind(item);
 
     if (kind === 'image' && typeof item.dataUrl === 'string' && item.dataUrl.length > 0) {
-      // Base64 strings occupy roughly dataUrl.length bytes in JSON storage
       const serializedBytes = item.dataUrl.length;
       if (accumulatedBytes + serializedBytes <= maxTotalBytes) {
         const cleanImage = {
@@ -849,7 +863,6 @@ export function prepareAttachmentsForOpenModeHandoff(attachments = [], maxTotalB
       continue;
     }
 
-    // Preserve lightweight plain-text documents (which have UTF-8 textContent and no binary bloat)
     if (
       kind === 'document' &&
       isPlainTextDocument(item) &&
@@ -875,7 +888,6 @@ export function prepareAttachmentsForOpenModeHandoff(attachments = [], maxTotalB
       }
     }
 
-    // Binary documents (PDF/DOCX) or oversized attachments are not placed into storage.session
     omittedNames.push(item.name || 'document');
   }
 

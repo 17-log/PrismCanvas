@@ -377,7 +377,9 @@ export function createStudioBatchHistoryController({
           refGroup.className = 'history-thumb-group';
           const groupLabel = document.createElement('span');
           groupLabel.className = 'history-thumb-group-label';
-          groupLabel.textContent = `参考图 (${item.attachments.length})`;
+          groupLabel.textContent = item.attachments.some((a) => a?.kind === 'document')
+            ? `参考图与附件 (${item.attachments.length})`
+            : `参考图 (${item.attachments.length})`;
           refGroup.appendChild(groupLabel);
 
           const strip = document.createElement('div');
@@ -385,16 +387,27 @@ export function createStudioBatchHistoryController({
           item.attachments.forEach((att, idx) => {
             const tile = document.createElement('div');
             tile.className = 'history-thumb-tile';
-            if (att.thumbDataUrl || att.dataUrl) {
+            tile.title = att.name || '';
+            const isDoc = att.kind === 'document';
+            if (!isDoc && (att.thumbDataUrl || att.dataUrl)) {
               const img = document.createElement('img');
               img.src = att.thumbDataUrl || att.dataUrl;
               img.alt = att.name || `图${idx + 1}`;
               tile.appendChild(img);
+            } else if (isDoc) {
+              const docBadge = document.createElement('div');
+              docBadge.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding-bottom:14px;font-size:12px;font-weight:800;letter-spacing:0.04em;color:var(--workspace-primary,#0284c7);';
+              docBadge.textContent = att.badge || (att.ext ? att.ext.replace(/^\./, '').slice(0, 4).toUpperCase() : 'FILE');
+              tile.appendChild(docBadge);
             }
             const tag = document.createElement('span');
             tag.className = 'history-thumb-tag';
-            const roleTxt = att.role && ROLE_LABELS[att.role] ? ` · ${ROLE_LABELS[att.role]}` : '';
-            tag.textContent = `图${idx + 1}${roleTxt}`;
+            if (isDoc) {
+              tag.textContent = att.name || `附件${idx + 1}`;
+            } else {
+              const roleTxt = att.role && ROLE_LABELS[att.role] ? ` · ${ROLE_LABELS[att.role]}` : '';
+              tag.textContent = `图${idx + 1}${roleTxt}`;
+            }
             tile.appendChild(tag);
             strip.appendChild(tile);
           });
@@ -591,8 +604,11 @@ export function createStudioBatchHistoryController({
         ext: att.ext || '.png',
         size: att.size || 0,
         role: att.role || '',
+        badge: att.badge || '',
+        badgeTone: att.badgeTone || '',
         dataUrl: fullDataUrl,
         thumbDataUrl,
+        ...(!isImage && att.bytes && (att.size || 0) <= 12 * 1024 * 1024 ? { bytes: att.bytes } : {}),
         ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : {})
       });
     }

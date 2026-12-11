@@ -1214,10 +1214,10 @@
     "message": "File content does not match its format: $1"
   },
   "msgDocumentTooLarge": {
-    "message": "Document size must be less than 10MB"
+    "message": "Document size must be less than 50MB"
   },
   "msgAttachmentTotalSizeExceeded": {
-    "message": "Total attachment size cannot exceed 25MB"
+    "message": "Total attachment size cannot exceed 100MB"
   },
   "msgAttachmentMaxCount": {
     "message": "Maximum $1 attachments allowed"

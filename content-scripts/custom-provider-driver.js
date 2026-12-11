@@ -1516,18 +1516,83 @@
     '.webp': 'image/webp',
     '.bmp': 'image/bmp',
     '.avif': 'image/avif',
+    '.tif': 'image/tiff',
+    '.tiff': 'image/tiff',
+    '.heic': 'image/heic',
+    '.heif': 'image/heif',
+    '.svg': 'image/svg+xml',
     '.pdf': 'application/pdf',
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.doc': 'application/msword',
+    '.odt': 'application/vnd.oasis.opendocument.text',
+    '.rtf': 'application/rtf',
+    '.epub': 'application/epub+zip',
+    '.pages': 'application/vnd.apple.pages',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.xls': 'application/vnd.ms-excel',
+    '.xlsm': 'application/vnd.ms-excel.sheet.macroenabled.12',
+    '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroenabled.12',
+    '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+    '.numbers': 'application/vnd.apple.numbers',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.ppt': 'application/vnd.ms-powerpoint',
+    '.odp': 'application/vnd.oasis.opendocument.presentation',
+    '.key': 'application/vnd.apple.keynote',
+    '.zip': 'application/zip',
+    '.rar': 'application/vnd.rar',
+    '.7z': 'application/x-7z-compressed',
+    '.tar': 'application/x-tar',
+    '.gz': 'application/gzip',
+    '.tgz': 'application/gzip',
+    '.bz2': 'application/x-bzip2',
+    '.xz': 'application/x-xz',
     '.txt': 'text/plain',
     '.md': 'text/markdown',
     '.markdown': 'text/markdown',
     '.csv': 'text/csv',
+    '.tsv': 'text/tab-separated-values',
     '.json': 'application/json',
+    '.jsonl': 'application/jsonl',
+    '.ndjson': 'application/x-ndjson',
     '.yaml': 'text/yaml',
     '.yml': 'text/yaml',
     '.xml': 'application/xml',
-    '.tsv': 'text/tab-separated-values',
+    '.toml': 'application/toml',
+    '.ini': 'text/plain',
+    '.cfg': 'text/plain',
+    '.conf': 'text/plain',
     '.log': 'text/plain',
+    '.sql': 'application/sql',
+    '.html': 'text/html',
+    '.htm': 'text/html',
+    '.css': 'text/css',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.cjs': 'text/javascript',
+    '.jsx': 'text/jsx',
+    '.ts': 'text/typescript',
+    '.tsx': 'text/tsx',
+    '.py': 'text/x-python',
+    '.ipynb': 'application/x-ipynb+json',
+    '.java': 'text/x-java-source',
+    '.go': 'text/plain',
+    '.rs': 'text/plain',
+    '.c': 'text/x-c',
+    '.h': 'text/x-c',
+    '.cpp': 'text/x-c++src',
+    '.cs': 'text/plain',
+    '.php': 'text/x-php',
+    '.rb': 'text/x-ruby',
+    '.sh': 'text/x-shellscript',
+    '.ps1': 'text/plain',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.ogg': 'audio/ogg',
+    '.flac': 'audio/flac',
+    '.mp4': 'video/mp4',
+    '.mov': 'video/quicktime',
+    '.webm': 'video/webm',
   };
 
   const REMOVE_ATTACHMENT_RE =
@@ -1886,8 +1951,14 @@
         .join(' ')
         .toLowerCase();
       for (let j = 0; j < normalizedNames.length; j += 1) {
-        if (haystack.includes(normalizedNames[j])) {
-          matchedNames.add(normalizedNames[j]);
+        const expectedName = normalizedNames[j];
+        if (haystack.includes(expectedName)) {
+          matchedNames.add(expectedName);
+          continue;
+        }
+        const ellipsisMatch = haystack.match(/([^\s"'<>]{2,48})(?:\.{3}|\u2026)/);
+        if (ellipsisMatch && ellipsisMatch[1] && expectedName.startsWith(ellipsisMatch[1])) {
+          matchedNames.add(expectedName);
         }
       }
     }

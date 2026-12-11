@@ -4021,18 +4021,93 @@
     '.tiff': 'image/tiff',
     '.heic': 'image/heic',
     '.heif': 'image/heif',
+    '.svg': 'image/svg+xml',
     '.pdf': 'application/pdf',
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.doc': 'application/msword',
+    '.odt': 'application/vnd.oasis.opendocument.text',
+    '.rtf': 'application/rtf',
+    '.epub': 'application/epub+zip',
+    '.pages': 'application/vnd.apple.pages',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.xls': 'application/vnd.ms-excel',
+    '.xlsm': 'application/vnd.ms-excel.sheet.macroenabled.12',
+    '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroenabled.12',
+    '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+    '.numbers': 'application/vnd.apple.numbers',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.ppt': 'application/vnd.ms-powerpoint',
+    '.odp': 'application/vnd.oasis.opendocument.presentation',
+    '.key': 'application/vnd.apple.keynote',
+    '.zip': 'application/zip',
+    '.rar': 'application/vnd.rar',
+    '.7z': 'application/x-7z-compressed',
+    '.tar': 'application/x-tar',
+    '.gz': 'application/gzip',
+    '.tgz': 'application/gzip',
+    '.bz2': 'application/x-bzip2',
+    '.xz': 'application/x-xz',
     '.txt': 'text/plain',
     '.md': 'text/markdown',
     '.markdown': 'text/markdown',
     '.csv': 'text/csv',
+    '.tsv': 'text/tab-separated-values',
     '.json': 'application/json',
+    '.jsonl': 'application/jsonl',
+    '.ndjson': 'application/x-ndjson',
     '.yaml': 'text/yaml',
     '.yml': 'text/yaml',
     '.xml': 'application/xml',
-    '.tsv': 'text/tab-separated-values',
-    '.log': 'text/plain'
+    '.toml': 'application/toml',
+    '.ini': 'text/plain',
+    '.cfg': 'text/plain',
+    '.conf': 'text/plain',
+    '.log': 'text/plain',
+    '.sql': 'application/sql',
+    '.html': 'text/html',
+    '.htm': 'text/html',
+    '.css': 'text/css',
+    '.scss': 'text/x-scss',
+    '.less': 'text/x-less',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.cjs': 'text/javascript',
+    '.jsx': 'text/jsx',
+    '.ts': 'text/typescript',
+    '.tsx': 'text/tsx',
+    '.vue': 'text/plain',
+    '.svelte': 'text/plain',
+    '.py': 'text/x-python',
+    '.ipynb': 'application/x-ipynb+json',
+    '.r': 'text/plain',
+    '.java': 'text/x-java-source',
+    '.kt': 'text/plain',
+    '.swift': 'text/plain',
+    '.go': 'text/plain',
+    '.rs': 'text/plain',
+    '.c': 'text/x-c',
+    '.h': 'text/x-c',
+    '.cpp': 'text/x-c++src',
+    '.hpp': 'text/x-c++hdr',
+    '.cs': 'text/plain',
+    '.php': 'text/x-php',
+    '.rb': 'text/x-ruby',
+    '.lua': 'text/plain',
+    '.pl': 'text/plain',
+    '.sh': 'text/x-shellscript',
+    '.bash': 'text/x-shellscript',
+    '.zsh': 'text/x-shellscript',
+    '.ps1': 'text/plain',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.ogg': 'audio/ogg',
+    '.flac': 'audio/flac',
+    '.aac': 'audio/aac',
+    '.mp4': 'video/mp4',
+    '.mov': 'video/quicktime',
+    '.webm': 'video/webm',
+    '.mkv': 'video/x-matroska'
   });
 
   function getAttachmentExtension(fileOrMeta) {
@@ -4306,13 +4381,20 @@
    * e.g. Gemini's middle truncation "very-long-...2026-final" or trailing "report...".
    */
   function matchesTruncatedFileName(label, fileName) {
-    const parsed = parseTruncatedFileNameCandidate(label);
-    const name = (fileName || '').trim().toLowerCase();
+    const normalizedLabel = typeof label === 'string'
+      ? label.normalize('NFC').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
+      : '';
+    const parsed = parseTruncatedFileNameCandidate(normalizedLabel);
+    const name = typeof fileName === 'string'
+      ? fileName.normalize('NFC').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ').trim().toLowerCase()
+      : '';
     if (!parsed || !name) {
       return false;
     }
     const { head, tail } = parsed;
-    if (head.length + tail.length < TRUNCATED_NAME_MIN_CHARS) {
+    const cjkCount = ((head + tail).match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
+    const minChars = cjkCount >= 2 ? 2 : TRUNCATED_NAME_MIN_CHARS;
+    if (head.length + tail.length < minChars) {
       return false;
     }
     const stem = getAttachmentFileNameStem(name).toLowerCase();
@@ -5430,15 +5512,18 @@
   }
 
   const CHATGPT_CAMERA_INPUT_LABEL_RE = /take a photo|拍照/i;
-  const CHATGPT_ATTACHMENT_CARD_SELECTOR = '[class*="composer-attachment"], [data-testid*="attachment"]';
+  const CHATGPT_ATTACHMENT_CARD_SELECTOR =
+    '[class*="composer-attachment"], [data-testid*="attachment"], [data-testid*="file-tile"], [class*="file-tile"]';
   const CHATGPT_ATTACHMENT_RAIL_SELECTOR = '[class*="attachment-list"], [class*="attachment-rail"], [data-testid$="attachments"]';
   const CHATGPT_REMOVE_BUTTON_SELECTOR = 'button[aria-label], button[title], [role="button"][aria-label], ' +
     '[data-testid^="remove-attachment"], [data-testid^="remove-file"]';
   const CHATGPT_REMOVE_LABEL_PREFIX_RE = /^\s*(?:(?:remove|delete|close|cancel)\b|移除|删除|刪除|取消|关闭|關閉)\s*/i;
+  const CHATGPT_EXPLICIT_ATTACHMENT_REMOVE_LABEL_RE =
+    /^\s*(?:(?:remove|delete)\s+(?:(?:the|this|uploaded|attached)\s+)?(?:files?|attachments?|images?|photos?|pictures?|documents?|uploads?)|(?:移除|删除|刪除)\s*(?:(?:已)?(?:上传|上傳)的)?(?:文件|附件|图片|圖片|图像|圖像|照片|文档|文檔))\s*$/i;
   const CHATGPT_GENERIC_ATTACHMENT_LABEL_RE =
     /^(?:(?:the|this|uploaded|attached)\s+)?(?:files?|attachments?|images?|photos?|pictures?|documents?|uploads?)$|^(?:(?:已)?(?:上传|上傳)的)?(?:文件|附件|图片|圖片|图像|圖像|照片|文档|文檔)$/i;
   const CHATGPT_ATTACHMENT_NAME_QUOTES = { '"': '"', "'": "'", '“': '”', '‘': '’', '「': '」', '『': '』' };
-  const CHATGPT_ATTACHMENT_NAME_MATCH_ORDER = ['exact', 'variant', 'converted'];
+  const CHATGPT_ATTACHMENT_NAME_MATCH_ORDER = ['exact', 'variant', 'converted', 'truncated'];
   const CHATGPT_CARD_ERROR_MARKER_SELECTOR =
     '.text-token-text-error, [data-state="error"], [aria-invalid="true"], [role="alert"]';
   const CHATGPT_LOCALIZED_REJECTION_TEXT_RE = /失败|不支持|无法上传|无法|错误|出错|过大|太大|被拒绝/;
@@ -5535,7 +5620,11 @@
         return 'exact';
       }
       if (suffixed?.test(value) || stemOnly?.test(value)) return 'variant';
-      return converted?.test(value) ? 'converted' : null;
+      if (converted?.test(value)) return 'converted';
+      if (matchesTruncatedFileName(value, name) || (nameUnderscored !== name && matchesTruncatedFileName(value, nameUnderscored))) {
+        return 'truncated';
+      }
+      return null;
     };
   }
 
@@ -5570,22 +5659,53 @@
     return /^\.[a-z][a-z0-9]{0,9}$/i.test(value.slice(value.lastIndexOf('.')));
   }
 
+  // Matches ChatGPT 6.x truncated document card labels like "音箱类目视觉..." or "market_research_2026…"
+  function isTruncatedAttachmentLabelText(text) {
+    const value = (text || '').trim();
+    if (!value || value.length > 96 || /[\r\n]/.test(value)) {
+      return false;
+    }
+    const parsed = parseTruncatedFileNameCandidate(value);
+    if (!parsed) {
+      return false;
+    }
+    const cjkCount = (parsed.head.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
+    const minLen = cjkCount >= 2 ? 2 : 4;
+    if (parsed.head.length + parsed.tail.length < minLen) {
+      return false;
+    }
+    if (BARE_REJECTION_WORD_RE.test(parsed.head) || CHATGPT_GENERIC_ATTACHMENT_LABEL_RE.test(parsed.head)) {
+      return false;
+    }
+    return true;
+  }
+
+  function isExplicitChatgptAttachmentRemoveControl(element) {
+    if (!element?.matches?.('button, [role="button"]')) return false;
+    if (element.matches('[data-testid^="remove-attachment"], [data-testid^="remove-file"]')) return true;
+    const label = (element.getAttribute('aria-label') || element.title || '').trim();
+    return Boolean(getChatgptRemoveLabelName(label) || CHATGPT_EXPLICIT_ATTACHMENT_REMOVE_LABEL_RE.test(label));
+  }
+
   /**
    * Filenames an attachment card (or bare thumbnail) displays: Remove control labels,
-   * data-file-name attributes, and filename-shaped image alt or leaf text.
+   * data-file-name / title attributes, and filename-shaped or ellipsis-truncated card text.
    */
   function getChatgptCardFileNames(card) {
     const names = new Set();
     [card, ...card.querySelectorAll('*')].forEach(element => {
-      const removeName = getChatgptRemoveLabelName(element.getAttribute('aria-label') || element.title || '');
+      const ariaOrTitle = element.getAttribute('aria-label') || element.title || '';
+      const removeName = getChatgptRemoveLabelName(ariaOrTitle);
+      const rawTitle = !isChatgptRemoveButton(element) ? (element.getAttribute('title') || '') : '';
       const alt = element.getAttribute('alt') || '';
       const leafText = element.childElementCount === 0 ? (element.textContent || '') : '';
       [
         removeName,
         element.getAttribute('data-file-name') || '',
         element.getAttribute('data-filename') || '',
+        (isAttachmentFileNameShapedText(rawTitle) || isTruncatedAttachmentLabelText(rawTitle)) ? rawTitle : '',
         isAttachmentFileNameShapedText(alt) ? alt : '',
-        isAttachmentFileNameShapedText(leafText) ? leafText : ''
+        (isAttachmentFileNameShapedText(leafText) || isTruncatedAttachmentLabelText(leafText)) ? leafText : ''
       ].forEach(value => {
         const trimmed = value.trim();
         if (trimmed) {
@@ -5656,17 +5776,24 @@
     if (!root) return [];
     const cards = new Set();
     const isInTranscriptTurn = element => Boolean(element?.closest?.(CHATGPT_TRANSCRIPT_TURN_BOUNDARY));
-    const hasFile = element => getChatgptCardFileNames(element).length || hasChatgptVisualThumbnail(element);
+    const hasFile = element => getChatgptCardFileNames(element).length || hasChatgptVisualThumbnail(element) ||
+      Boolean(element.querySelector?.('table, [data-testid*="spreadsheet"], [data-testid*="document"]'));
     for (const candidate of root.querySelectorAll(CHATGPT_ATTACHMENT_CARD_SELECTOR)) {
       if (isInTranscriptTurn(candidate) ||
           candidate.matches(`button, input, img, ${CHATGPT_ATTACHMENT_RAIL_SELECTOR}`) || isChatgptEditorNode(candidate) ||
           candidate.querySelector('input[type="file"], textarea, [contenteditable="true"]')) continue;
-      if (hasFile(candidate)) cards.add(candidate);
+      if (hasFile(candidate) || [...candidate.querySelectorAll('button, [role="button"]')].some(isExplicitChatgptAttachmentRemoveControl)) {
+        cards.add(candidate);
+      }
     }
     for (const button of root.querySelectorAll(CHATGPT_REMOVE_BUTTON_SELECTOR)) {
       if (isInTranscriptTurn(button) || !isChatgptRemoveButton(button) || isChatgptEditorNode(button)) continue;
       const candidate = getChatgptAttachmentUnit(button, root);
-      if (candidate !== button && !isInTranscriptTurn(candidate) && hasFile(candidate)) cards.add(candidate);
+      if (candidate !== button && !isInTranscriptTurn(candidate) &&
+          !candidate.querySelector('input[type="file"], textarea, [contenteditable="true"]') &&
+          (hasFile(candidate) || isExplicitChatgptAttachmentRemoveControl(button))) {
+        cards.add(candidate);
+      }
     }
 
     // A rail can match the same selector as its cards. Keep the individual
@@ -5744,14 +5871,17 @@
     if (!root || !matchesName) {
       return [];
     }
+    const isInTranscriptTurn = element => Boolean(element?.closest?.(CHATGPT_TRANSCRIPT_TURN_BOUNDARY));
     const evidence = new Map();
-    root.querySelectorAll('button[aria-label], [role="button"][aria-label], img[alt], [data-file-name], [data-filename], div, span, p').forEach(element => {
-      if (isChatgptEditorNode(element)) {
+    root.querySelectorAll('button[aria-label], [role="button"][aria-label], [title], img[alt], [data-file-name], [data-filename], div, span, p').forEach(element => {
+      if (isChatgptEditorNode(element) || isInTranscriptTurn(element)) {
         return;
       }
       const label = element.getAttribute('aria-label') || element.title || '';
+      const rawTitle = !isChatgptRemoveButton(element) ? (element.getAttribute('title') || '') : '';
       const candidates = [
         getChatgptRemoveLabelName(label),
+        rawTitle,
         element.getAttribute('alt') || '',
         element.getAttribute('data-file-name') || '',
         element.getAttribute('data-filename') || '',
@@ -5766,6 +5896,10 @@
       const nestedCards = enclosingCard ? [] : cards.filter(card => owner.contains(card));
       if (nestedCards.length > 1) return;
       const unit = enclosingCard || nestedCards[0] || owner;
+      // Truncated ellipsis matches must belong to an actual composer attachment card or rail (never prompt starter pills)
+      const isAttachmentSurface = cards.includes(unit) ||
+        Boolean(unit.closest?.(`${CHATGPT_ATTACHMENT_CARD_SELECTOR}, ${CHATGPT_ATTACHMENT_RAIL_SELECTOR}`)) ||
+        [...unit.querySelectorAll?.('button, [role="button"]') || []].some(isChatgptRemoveButton);
       if (isChatgptCardRejected(unit, fileName) ||
           (unit !== owner && isChatgptCardRejected(owner, fileName)) ||
           isRejectionUiElement(element, (fileName || '').trim().toLowerCase())) {
@@ -5774,7 +5908,8 @@
       const previous = evidence.get(unit);
       const kind = CHATGPT_ATTACHMENT_NAME_MATCH_ORDER.find(kind =>
         (kinds.includes(kind) || previous === kind) &&
-        (kind !== 'converted' || (cards.includes(unit) && hasChatgptConvertedImagePreview(unit, matchesName))));
+        (kind !== 'converted' || (cards.includes(unit) && hasChatgptConvertedImagePreview(unit, matchesName))) &&
+        (kind !== 'truncated' || isAttachmentSurface));
       if (kind) evidence.set(unit, kind);
     });
     return [...evidence].map(([unit, kind]) => ({ unit, kind }));
@@ -5809,12 +5944,22 @@
       });
     });
     if (allowAnonymousImages) {
-      const anonymous = cards.filter(card => !claimedUnits.has(card) && !getChatgptCardFileNames(card).length &&
+      const anonymousImages = cards.filter(card => !claimedUnits.has(card) && !getChatgptCardFileNames(card).length &&
         !isChatgptCardRejected(card, '') && (card.matches('img') || card.querySelector('img')));
       list.forEach((attachment, index) => {
-        if (!retainedIndexes.has(index) && !isDocumentAttachmentData(attachment) && anonymous.length) {
+        if (!retainedIndexes.has(index) && !isDocumentAttachmentData(attachment) && anonymousImages.length) {
+          const claimedCard = anonymousImages.shift();
+          claimedUnits.add(claimedCard);
           retainedIndexes.add(index);
-          anonymous.shift();
+        }
+      });
+      const anonymousCards = cards.filter(card => !claimedUnits.has(card) && !getChatgptCardFileNames(card).length &&
+        !isChatgptCardRejected(card, ''));
+      list.forEach((_attachment, index) => {
+        if (!retainedIndexes.has(index) && anonymousCards.length) {
+          const claimedCard = anonymousCards.shift();
+          claimedUnits.add(claimedCard);
+          retainedIndexes.add(index);
         }
       });
     }
@@ -5913,12 +6058,15 @@
         op: 'upload-file',
         base64,
         name: file.name,
-        type: file.type || 'image/png',
+        type: file.type || 'application/octet-stream',
         mode
       });
-      return Boolean(res?.ok);
+      return {
+        ok: Boolean(res?.ok),
+        defaultPrevented: Boolean(res?.defaultPrevented)
+      };
     } catch {
-      return false;
+      return { ok: false, defaultPrevented: false };
     }
   }
 
@@ -5952,18 +6100,14 @@
     }
   }
 
-  // ChatGPT-specific image & document injection with verified 4-stage macOS/React19 fallback cascade
+  // ChatGPT-specific image & document injection with verified 4-stage macOS/Windows/React19 fallback cascade
   async function injectImageToChatGPT(imageData, { retry = false, workspace = false } = {}) {
     try {
       const editor = findProviderInput('chatgpt');
       let { matched: composerInput } = findChatgptFileInput(imageData, { composerOnly: true });
-      let { matched: anyFileInput, hadAnyInput } = composerInput
-        ? { matched: composerInput, hadAnyInput: true }
+      let { matched: anyFileInput } = composerInput
+        ? { matched: composerInput }
         : findChatgptFileInput(imageData, { composerOnly: false });
-
-      if (!anyFileInput && hadAnyInput && isDocumentAttachmentData(imageData)) {
-        return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
-      }
 
       if (!anyFileInput && !editor?.isConnected) {
         return createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
@@ -6007,11 +6151,19 @@
 
       let attemptedAny = false;
 
-      // Stage 1: Composer-owned <input type="file"> (avoids hitting stray dead inputs elsewhere in document!)
+      // Stage 1: Composer-owned <input type="file"> (avoids hitting stray dead inputs or double-firing on 1.2s+ file reads!)
       if (composerInput?.isConnected) {
         if (assignFilesToInput(composerInput, [file])) {
           attemptedAny = true;
           dispatchFileInputEvents(composerInput, { changeOnly: true });
+          if (await waitBrieflyForStart(2400)) {
+            return workspace || await waitForPreviewIncrease(countPreviews, baseline, getPreviewTimeoutMs(imageData))
+              ? createImageInjectionSuccess()
+              : (rememberPendingProviderImage('chatgpt', imageData, baseline), createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT));
+          }
+        } else {
+          attemptedAny = true;
+          await dispatchChatgptMainWorldBridge(file, 'input', composerInput);
           if (await waitBrieflyForStart(2400)) {
             return workspace || await waitForPreviewIncrease(countPreviews, baseline, getPreviewTimeoutMs(imageData))
               ? createImageInjectionSuccess()
@@ -6024,22 +6176,24 @@
       const liveEditor = findProviderInput('chatgpt');
       if (liveEditor?.isConnected && workspaceCancelNonce === cancelSnap) {
         attemptedAny = true;
-        dispatchChatgptPasteFile(liveEditor, file);
-        if (await waitBrieflyForStart(380)) {
+        const pasteConsumed = dispatchChatgptPasteFile(liveEditor, file);
+        if (await waitBrieflyForStart(pasteConsumed ? 2400 : 380)) {
           return workspace || await waitForPreviewIncrease(countPreviews, baseline, getPreviewTimeoutMs(imageData))
             ? createImageInjectionSuccess()
             : (rememberPendingProviderImage('chatgpt', imageData, baseline), createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT));
         }
-        await dispatchChatgptMainWorldBridge(file, 'paste');
-        if (await waitBrieflyForStart(650)) {
-          return workspace || await waitForPreviewIncrease(countPreviews, baseline, getPreviewTimeoutMs(imageData))
-            ? createImageInjectionSuccess()
-            : (rememberPendingProviderImage('chatgpt', imageData, baseline), createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT));
+        if (!pasteConsumed) {
+          const mainPaste = await dispatchChatgptMainWorldBridge(file, 'paste', liveEditor);
+          if (await waitBrieflyForStart(mainPaste.defaultPrevented ? 2400 : 650)) {
+            return workspace || await waitForPreviewIncrease(countPreviews, baseline, getPreviewTimeoutMs(imageData))
+              ? createImageInjectionSuccess()
+              : (rememberPendingProviderImage('chatgpt', imageData, baseline), createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT));
+          }
         }
       }
 
       // Stage 3: Click "+" / Attach button to force-mount lazy <input type="file"> in modern ChatGPT composer
-      if (workspaceCancelNonce === cancelSnap) {
+      if (workspaceCancelNonce === cancelSnap && !hasUploadStarted()) {
         const attachBtn = findChatgptAttachTrigger(getRoot());
         if (attachBtn) {
           attachBtn.click();
@@ -6047,34 +6201,41 @@
             () => findChatgptFileInput(imageData, { composerOnly: false }).matched,
             650
           );
-          // Dismiss any opened Radix/menu popover cleanly without losing mounted input
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
           if (mountedInput?.isConnected && !hasUploadStarted()) {
             attemptedAny = true;
             if (assignFilesToInput(mountedInput, [file])) {
               dispatchFileInputEvents(mountedInput, { changeOnly: true });
             }
             if (!(await waitBrieflyForStart(900))) {
-              await dispatchChatgptMainWorldBridge(file, 'input');
+              await dispatchChatgptMainWorldBridge(file, 'input', mountedInput);
               await waitBrieflyForStart(900);
             }
           }
+          // Dismiss any opened Radix/menu popover AFTER change event so popover-mounted inputs aren't detached early
+          await sleep(50);
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
         } else if (anyFileInput?.isConnected && anyFileInput !== composerInput && !hasUploadStarted()) {
           attemptedAny = true;
           if (assignFilesToInput(anyFileInput, [file])) {
             dispatchFileInputEvents(anyFileInput, { changeOnly: true });
+          }
+          if (!(await waitBrieflyForStart(900))) {
+            await dispatchChatgptMainWorldBridge(file, 'input', anyFileInput);
             await waitBrieflyForStart(900);
           }
         }
       }
 
-      // Stage 4: Two-phase async Drag-and-Drop fallback (waits 90ms after dragenter for React dropzone mount)
+      // Stage 4: Two-phase async Drag-and-Drop fallback + MAIN-world native DragEvent('drop') bridge
       if (!hasUploadStarted() && workspaceCancelNonce === cancelSnap) {
         const dropTarget = getChatgptComposerForm() || findProviderInput('chatgpt');
         if (dropTarget?.isConnected) {
           attemptedAny = true;
           await dispatchChatgptAsyncDrop(dropTarget, file);
-          await waitBrieflyForStart(650);
+          if (!(await waitBrieflyForStart(550))) {
+            await dispatchChatgptMainWorldBridge(file, 'drop', dropTarget);
+            await waitBrieflyForStart(650);
+          }
         }
       }
 
@@ -6109,6 +6270,7 @@
 
       // Try clicking the attachment button first
       const attachBtnSelectors = UPLOAD_BUTTON_SELECTORS.claude;
+      let sawIncompatibleInputAfterClick = false;
       for (const selector of attachBtnSelectors) {
         const btn = document.querySelector(selector);
         if (btn) {
@@ -6124,13 +6286,29 @@
             console.log('[Image Injection] Claude: File input triggered after button click');
             return createImageInjectionSuccess();
           }
-          if (afterClick.hadAnyInput && isDocumentAttachmentData(imageData)) {
-            return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
+          if (afterClick.hadAnyInput) {
+            sawIncompatibleInputAfterClick = true;
           }
         }
       }
 
-      if (initial.hadAnyInput && isDocumentAttachmentData(imageData)) {
+      // Fallback: try dropping directly onto Claude's composer dropzone before concluding unsupported
+      const claudeDropTarget =
+        document.querySelector('[data-testid*="dropzone"], fieldset, form') ||
+        findProviderInput('claude');
+      if (claudeDropTarget) {
+        const file = await createAttachmentFile(imageData);
+        if (isDocumentAttachmentData(imageData)) {
+          const confirmed = await dropDocumentAndConfirmPreview(claudeDropTarget, file, imageData);
+          if (confirmed) {
+            return createImageInjectionSuccess();
+          }
+        } else if (dispatchFileDragEvents(claudeDropTarget, file)) {
+          return createImageInjectionSuccess();
+        }
+      }
+
+      if ((initial.hadAnyInput || sawIncompatibleInputAfterClick) && isDocumentAttachmentData(imageData)) {
         return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
       }
 
@@ -6505,17 +6683,58 @@
     pdf: 'pdf',
     doc: 'doc',
     docx: 'doc',
+    odt: 'doc',
+    rtf: 'doc',
+    pages: 'doc',
+    epub: 'doc',
     word: 'doc',
     txt: 'txt',
     text: 'txt',
+    log: 'txt',
     md: 'md',
     markdown: 'md',
     csv: 'csv',
+    tsv: 'tsv',
     json: 'json',
+    jsonl: 'json',
+    yaml: 'yaml',
+    yml: 'yaml',
+    xml: 'xml',
+    svg: 'svg',
     xls: 'xls',
     xlsx: 'xls',
+    xlsm: 'xls',
+    xlsb: 'xls',
+    ods: 'xls',
+    numbers: 'xls',
+    spreadsheet: 'xls',
+    excel: 'xls',
     ppt: 'ppt',
-    pptx: 'ppt'
+    pptx: 'ppt',
+    odp: 'ppt',
+    key: 'ppt',
+    presentation: 'ppt',
+    zip: 'zip',
+    rar: 'zip',
+    '7z': 'zip',
+    tar: 'zip',
+    gz: 'zip',
+    tgz: 'zip',
+    archive: 'zip',
+    py: 'code',
+    js: 'code',
+    ts: 'code',
+    jsx: 'code',
+    tsx: 'code',
+    html: 'code',
+    css: 'code',
+    sql: 'code',
+    java: 'code',
+    go: 'code',
+    rs: 'code',
+    c: 'code',
+    cpp: 'code',
+    sh: 'code'
   };
 
   function getGeminiAttachmentTypeFamily(attachmentData) {
@@ -6867,33 +7086,51 @@
         }
       }
 
+      let hadIncompatibleGeminiMenuInputs = false;
       if (openedUploadMenu) {
-        const hadIncompatibleInputs = isDoc && getGeminiScopedFileInputs(composerRoot).length > 0;
+        hadIncompatibleGeminiMenuInputs = isDoc && getGeminiScopedFileInputs(composerRoot).length > 0;
         await sleep(50);
         closeGeminiUploadMenu(clickedUploadBtn);
-        if (hadIncompatibleInputs) {
-          return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
-        }
       }
 
       const dropzone = querySelectorDeep('div.xap-uploader-dropzone[file-drop-zone], [file-drop-zone]');
 
       if (isDoc) {
-        // Fallback: single drop sequence on Hydrogen dropzone or classic editor (never blind paste + drop).
+        // Fallback: single drop sequence on Hydrogen dropzone or classic editor before concluding type is unaccepted.
         const dropTarget = dropzone || editor;
         if (!dropTarget) {
-          return createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
+          return hadIncompatibleGeminiMenuInputs
+            ? createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED)
+            : createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
         }
+        const baselineRejections = getGeminiRejectionAlertElements();
         const previousCount = countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true });
         dispatchFileDragEvents(dropTarget, file);
+        if (workspace) {
+          const started = await waitForPreviewIncrease(
+            () => countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true }) +
+              (hasGeminiDeferredPreviewWrapper(composerRoot || document) ? 1 : 0),
+            previousCount,
+            Math.min(2200, getPreviewTimeoutMs(imageData))
+          );
+          if (started) {
+            return createImageInjectionSuccess();
+          }
+          if (hasNewGeminiRejectionAlert(baselineRejections) || hadIncompatibleGeminiMenuInputs) {
+            return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
+          }
+        }
         const confirmed = await waitForPreviewIncrease(
           () => countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true }),
           previousCount,
           getPreviewTimeoutMs(imageData)
         );
         console.log('[Image Injection] Gemini: Document drop', confirmed ? 'confirmed' : 'not confirmed');
-        return confirmed
-          ? createImageInjectionSuccess()
+        if (confirmed) {
+          return createImageInjectionSuccess();
+        }
+        return (hasNewGeminiRejectionAlert(baselineRejections) || hadIncompatibleGeminiMenuInputs)
+          ? createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED)
           : createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT);
       }
 
@@ -6977,12 +7214,10 @@
           console.log('[Image Injection] AI Studio: Document injected via file input');
           return createImageInjectionSuccess();
         }
-        if (direct.hadAnyInput) {
-          return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
-        }
 
         const uploadButton = findDeepFirstVisibleElement(UPLOAD_BUTTON_SELECTORS.aistudio) ||
           findFirstVisibleElement(UPLOAD_BUTTON_SELECTORS.aistudio);
+        let sawAnyAiStudioInput = direct.hadAnyInput;
         if (uploadButton) {
           uploadButton.click();
           await sleep(150);
@@ -6994,9 +7229,7 @@
             dispatchFileInputEvents(afterClick.matched);
             return createImageInjectionSuccess();
           }
-          if (afterClick.hadAnyInput) {
-            return createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED);
-          }
+          sawAnyAiStudioInput ||= afterClick.hadAnyInput;
         }
 
         const dropTarget =
@@ -7005,11 +7238,16 @@
           findProviderInput('aistudio');
         if (dropTarget) {
           const confirmed = await dropDocumentAndConfirmPreview(dropTarget, file, imageData);
-          return confirmed
-            ? createImageInjectionSuccess()
+          if (confirmed) {
+            return createImageInjectionSuccess();
+          }
+          return sawAnyAiStudioInput
+            ? createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED)
             : createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT);
         }
-        return createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
+        return sawAnyAiStudioInput
+          ? createImageInjectionSkipped(IMAGE_INJECTION_REASONS.TYPE_NOT_ACCEPTED)
+          : createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
       }
 
       const dataTransfer = new DataTransfer();

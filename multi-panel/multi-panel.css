@@ -3792,9 +3792,30 @@ body, :root[data-theme="dark"] body {
   color: #1f5fd1;
 }
 
-.attachment-doc-badge--csv {
-  background: #e8f5e9;
-  color: #2e7d32;
+.attachment-doc-badge--csv,
+.attachment-doc-badge--xlsx {
+  background: #e6f6ec;
+  color: #15803d;
+}
+
+.attachment-doc-badge--pptx {
+  background: #fff1e6;
+  color: #c2410c;
+}
+
+.attachment-doc-badge--archive {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.attachment-doc-badge--code {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.attachment-doc-badge--media {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
 .attachment-doc-badge--text {
@@ -3881,9 +3902,30 @@ body, :root[data-theme="dark"] body {
   color: #8ab4f8;
 }
 
-[data-theme="dark"] .attachment-doc-badge--csv {
-  background: #1c3522;
-  color: #81c995;
+[data-theme="dark"] .attachment-doc-badge--csv,
+[data-theme="dark"] .attachment-doc-badge--xlsx {
+  background: #143623;
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .attachment-doc-badge--pptx {
+  background: #3d2214;
+  color: #fdba74;
+}
+
+[data-theme="dark"] .attachment-doc-badge--archive {
+  background: #2f1d47;
+  color: #d8b4fe;
+}
+
+[data-theme="dark"] .attachment-doc-badge--code {
+  background: #1e2447;
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .attachment-doc-badge--media {
+  background: #123247;
+  color: #7dd3fc;
 }
 
 [data-theme="dark"] .attachment-doc-badge--text {

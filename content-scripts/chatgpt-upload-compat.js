@@ -354,11 +354,55 @@
     return { ok: false, reason: 'no-submit-target' };
   }
 
+  function mainInputAcceptsFile(input, fileName, mimeType) {
+    if (!input || input.disabled) return false;
+    const accept = String(input.getAttribute('accept') || '').trim().toLowerCase();
+    if (!accept) return true;
+    const tokens = accept.split(',').map((t) => t.trim()).filter(Boolean);
+    if (tokens.length === 0 || tokens.includes('*/*')) return true;
+    const dotIdx = fileName.lastIndexOf('.');
+    const ext = dotIdx > 0 ? fileName.slice(dotIdx).toLowerCase() : '';
+    const mime = String(mimeType || '').split(';')[0].trim().toLowerCase();
+    return tokens.some((token) => {
+      if (token.startsWith('.')) return Boolean(ext && token === ext);
+      if (token.endsWith('/*')) return Boolean(mime && mime.startsWith(token.slice(0, -1)));
+      return Boolean(mime && token.split(';')[0].trim() === mime);
+    });
+  }
+
+  function pickMainWorldFileInput(target, fileName, mimeType) {
+    if (target?.matches?.('input[type="file"]') && !target.disabled) {
+      return target;
+    }
+    const selectors = [
+      '[data-chatgpt-composer] input[type="file"]:not([capture])',
+      'form input[type="file"]:not([capture])',
+      'input[type="file"]:not([capture])'
+    ];
+    const seen = new Set();
+    const candidates = [];
+    for (const sel of selectors) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (!seen.has(el) && !el.disabled) {
+          seen.add(el);
+          candidates.push(el);
+        }
+      }
+    }
+    const matched = candidates.find((el) => mainInputAcceptsFile(el, fileName, mimeType));
+    if (matched) return matched;
+    // Never force a non-image document into an image-only <input accept="image/*">
+    if (!String(mimeType || '').toLowerCase().startsWith('image/')) {
+      return null;
+    }
+    return candidates[0] || null;
+  }
+
   function triggerMainWorldUpload(target, payload = {}) {
     const base64 = String(payload.base64 || '');
     if (!base64) return { ok: false, reason: 'empty-base64' };
-    const fileName = String(payload.name || 'image.png');
-    const mimeType = String(payload.type || 'image/png');
+    const fileName = String(payload.name || 'attachment.bin');
+    const mimeType = String(payload.type || 'application/octet-stream');
     const mode = String(payload.mode || 'auto');
     const bytes = decodeBase64ToUint8Array(base64);
     const file = new window.File([bytes], fileName, {
@@ -369,13 +413,7 @@
     dt.items.add(file);
 
     if (mode === 'input' || mode === 'auto') {
-      const input = target?.matches?.('input[type="file"]')
-        ? target
-        : (
-          document.querySelector('[data-chatgpt-composer] input[type="file"]:not([capture])') ||
-          document.querySelector('form input[type="file"]:not([capture])') ||
-          document.querySelector('input[type="file"]:not([capture])')
-        );
+      const input = pickMainWorldFileInput(target, fileName, mimeType);
       if (input) {
         input.files = dt.files;
         input.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -400,7 +438,36 @@
           clipboardData: dt
         });
         editor.dispatchEvent(pasteEvt);
-        return { ok: true, method: 'main-paste', defaultPrevented: pasteEvt.defaultPrevented };
+        if (mode === 'paste') {
+          return { ok: true, method: 'main-paste', defaultPrevented: pasteEvt.defaultPrevented };
+        }
+      }
+    }
+
+    if (mode === 'drop' || mode === 'auto') {
+      const dropTarget = (target && !target.matches?.('input[type="file"]') && target !== document.documentElement)
+        ? target
+        : (
+          document.querySelector('[data-dropzone], [data-testid*="dropzone"], [data-testid*="file-drop"]') ||
+          document.querySelector('[data-chatgpt-composer]') ||
+          document.querySelector('form') ||
+          document.querySelector('main')
+        );
+      if (dropTarget) {
+        let dropConsumed = false;
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          const dragEvt = new window.DragEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            dataTransfer: dt
+          });
+          dropTarget.dispatchEvent(dragEvt);
+          if (type === 'drop') {
+            dropConsumed = dragEvt.defaultPrevented;
+          }
+        }
+        return { ok: true, method: 'main-drop', defaultPrevented: dropConsumed };
       }
     }
 
