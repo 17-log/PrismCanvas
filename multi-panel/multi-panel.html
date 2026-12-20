@@ -35,7 +35,7 @@
           <div class="app-brand-copy">
             <div class="app-title-row">
               <h1 class="app-title">PrismCanvas</h1>
-              <span id="app-version-pill" class="app-version-pill">v1.1</span>
+              <span id="app-version-pill" class="app-version-pill">v1.2.1</span>
             </div>
             <span class="app-subtitle" data-i18n="appBrandSubtitle">棱镜画坊 · AI STUDIO</span>
           </div>
@@ -44,7 +44,24 @@
         <div class="toolbar-center" role="group" data-i18n-aria="workspaceSendWindows">
           <button id="workspace-window-count" type="button" class="workspace-count-pill" hidden
             data-i18n-title="workspaceToggleAllTitle" title="Toggle select all"></button>
-          <div id="panel-selectors"></div>
+          <div id="panel-selectors-rail" class="panel-selectors-rail" data-overflow="false">
+            <button id="panel-selectors-prev" type="button" class="panel-rail-nav panel-rail-prev" hidden disabled
+              data-i18n-title="workspaceScrollTabsLeft" data-i18n-aria="workspaceScrollTabsLeft"
+              title="向左滑动窗口页签" aria-label="向左滑动窗口页签">
+              <svg class="panel-rail-svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="10 3.5 5.5 8 10 12.5"/></svg>
+            </button>
+            <div id="panel-selectors-viewport" class="panel-selectors-viewport">
+              <div id="panel-selectors"></div>
+              <div id="panel-selectors-slider" class="panel-selectors-slider" hidden aria-hidden="true">
+                <div id="panel-selectors-thumb" class="panel-selectors-thumb"></div>
+              </div>
+            </div>
+            <button id="panel-selectors-next" type="button" class="panel-rail-nav panel-rail-next" hidden disabled
+              data-i18n-title="workspaceScrollTabsRight" data-i18n-aria="workspaceScrollTabsRight"
+              title="向右滑动窗口页签" aria-label="向右滑动窗口页签">
+              <svg class="panel-rail-svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 3.5 10.5 8 6 12.5"/></svg>
+            </button>
+          </div>
           <button id="workspace-batch-mode-btn" type="button" class="workspace-menu-toggle"
             popovertarget="workspace-batch-mode-menu" data-i18n-title="workspaceBatchMode" hidden disabled>
             <span data-i18n="workspaceBatchMode">Batch mode</span>
@@ -181,6 +198,22 @@
 
     <main id="main-content">
       <div id="panel-grid" class="layout-1x2"></div>
+      <div id="panel-grid-rail" class="panel-grid-rail" hidden>
+        <button id="panel-grid-prev" type="button" class="panel-rail-nav panel-grid-rail-btn" disabled
+          data-i18n-title="workspaceScrollPanelsLeft" data-i18n-aria="workspaceScrollPanelsLeft"
+          title="向左滑动画布窗口" aria-label="向左滑动画布窗口">
+          <svg class="panel-rail-svg" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="10 3.5 5.5 8 10 12.5"/></svg>
+        </button>
+        <div id="panel-grid-slider" class="panel-grid-slider" aria-hidden="true">
+          <div id="panel-grid-thumb" class="panel-grid-thumb"></div>
+        </div>
+        <span id="panel-grid-range" class="panel-grid-range" aria-live="off"></span>
+        <button id="panel-grid-next" type="button" class="panel-rail-nav panel-grid-rail-btn" disabled
+          data-i18n-title="workspaceScrollPanelsRight" data-i18n-aria="workspaceScrollPanelsRight"
+          title="向右滑动画布窗口" aria-label="向右滑动画布窗口">
+          <svg class="panel-rail-svg" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 3.5 10.5 8 6 12.5"/></svg>
+        </button>
+      </div>
       <section id="workspace-empty" class="workspace-empty" hidden>
         <p data-i18n="workspaceNoWindows">Add an AI window to start.</p>
         <button type="button" id="workspace-empty-add" class="workspace-action workspace-add-btn">

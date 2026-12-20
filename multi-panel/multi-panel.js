@@ -162,6 +162,11 @@ import {
 } from '../modules/panel-fit.js';
 import { setupPanelResize } from '../modules/panel-resize.js';
 import {
+  bindHorizontalWheelScroll,
+  createHorizontalSliderRail,
+  scrollItemIntoHorizontalView
+} from '../modules/tab-slider-rail.js';
+import {
   DEFAULT_POPUP_HEIGHT,
   DEFAULT_POPUP_WIDTH,
   HANDOFF_QUERY_PARAM,
@@ -177,6 +182,7 @@ import { createPointerGuard, createPointerTracker } from '../modules/pointer-gua
 
 
 // ===== State Management =====
+const chrome = globalThis.chrome;
 let currentLayout = '1x3';
 let panels = []; // Array of { id, providerId, iframe, state }
 // Re-fits pages when their panel changes width (window, layout or drag).
@@ -225,6 +231,8 @@ let workspaceComposeSplitHeight = 0; // Optional user-dragged height override wh
 let workspaceRefEditor = null;
 let workspaceComparator = null;
 let workspaceBatchHistory = null;
+let panelSelectorsRail = null;
+let panelGridRail = null;
 let activeRolePickerAttachmentId = null;
 const pendingImageCollectWaiters = new Map(); // requestId -> { resolve, timer }
 let pendingAttachments = 0;
@@ -424,10 +432,13 @@ async function init() {
   await setupPanelResize({
     grid: document.getElementById('panel-grid'),
     getLayout: () => currentLayout,
-    storage: chrome.storage.local,
+    storage: typeof chrome !== 'undefined' && chrome.storage?.local
+      ? chrome.storage.local
+      : { async get() { return {}; }, async set() {} },
     label: t('panelResizeHandle')
   });
 
+  setupWorkspaceSliderRails();
   window.addEventListener('message', handleProviderStatusMessage);
   await initializePanels();
 
@@ -550,6 +561,7 @@ async function requestOptionalProviderAccessSync() {
 // The service worker owns the forwarding rule and serializes updates to it;
 // a failed sync must not block the panel from loading.
 async function requestGrokWebSocketCookieSync() {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
   try {
     const response = await chrome.runtime.sendMessage({ action: GROK_WEBSOCKET_COOKIE_SYNC_ACTION });
     if (!response?.success) {
@@ -997,6 +1009,12 @@ function populatePanelHeaderRight(
   moreBtn.setAttribute('aria-haspopup', 'menu');
   moreBtn.setAttribute('aria-expanded', 'false');
   children.push(moreBtn);
+  const closeBtn = createIconButtonWithMarkup(
+    'panel-close-btn',
+    getLocalizedText('workspaceCloseWindow', 'Close $1', ['']),
+    '<span class="material-symbols-outlined">close</span>'
+  );
+  children.push(closeBtn);
   headerRightEl.replaceChildren(...children);
 }
 
@@ -1390,6 +1408,8 @@ function bindPanelHeaderActions(panelId) {
       }
     });
   }
+  const closeBtn = panelEl.querySelector('.panel-close-btn');
+  closeBtn?.addEventListener('click', () => removePanel(panelId));
   const geminiBadge = panelEl.querySelector('.panel-gemini-account-badge');
   geminiBadge?.addEventListener('click', () => {
     showPanelOverflowMenu(panelId, moreBtn || geminiBadge);
@@ -1515,6 +1535,7 @@ function registerStorageChangeListener() {
     }
   });
 
+  if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) return;
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'sync' && areaName !== 'local') {
       return;
@@ -2186,10 +2207,15 @@ function registerRuntimeMessageListener() {
 
 async function loadSettings() {
   try {
-    const settings = await chrome.storage.sync.get({
-      googleProviderMode: DEFAULT_GOOGLE_PROVIDER_MODE,
-      geminiAccountIndex: DEFAULT_GEMINI_ACCOUNT_INDEX
-    });
+    const settings = typeof chrome !== 'undefined' && chrome.storage?.sync
+      ? await chrome.storage.sync.get({
+        googleProviderMode: DEFAULT_GOOGLE_PROVIDER_MODE,
+        geminiAccountIndex: DEFAULT_GEMINI_ACCOUNT_INDEX
+      })
+      : {
+        googleProviderMode: DEFAULT_GOOGLE_PROVIDER_MODE,
+        geminiAccountIndex: DEFAULT_GEMINI_ACCOUNT_INDEX
+      };
 
     currentLayout = '1x2';
     currentGoogleProviderMode = normalizeGoogleProviderMode(settings.googleProviderMode);
@@ -2225,6 +2251,10 @@ function registerTabAttachmentListener() {
 }
 
 async function detectWindowType() {
+  if (typeof chrome === 'undefined' || !chrome.windows?.getCurrent) {
+    updateToggleButton();
+    return;
+  }
   try {
     const [currentWindow, currentTab] = await Promise.all([
       chrome.windows.getCurrent(),
@@ -2556,16 +2586,99 @@ function getWorkspaceConversationUrl(providerId, rawUrl) {
   return url.username || url.password || url.port ? null : url.href;
 }
 
+function formatVisiblePanelGridRange(gridEl) {
+  if (!gridEl || panels.length === 0) return '';
+  const gridRect = gridEl.getBoundingClientRect();
+  if (gridRect.width <= 0) return `${panels.length}`;
+  let firstVisible = 0;
+  let lastVisible = 0;
+  panels.forEach((panel, index) => {
+    const el = document.getElementById(panel.id);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const visibleWidth = Math.min(rect.right, gridRect.right) - Math.max(rect.left, gridRect.left);
+    if (visibleWidth > Math.min(80, rect.width * 0.35)) {
+      if (!firstVisible) firstVisible = index + 1;
+      lastVisible = index + 1;
+    }
+  });
+  if (!firstVisible) return `${panels.length}`;
+  return firstVisible === lastVisible
+    ? `${firstVisible}/${panels.length}`
+    : `${firstVisible}–${lastVisible}/${panels.length}`;
+}
+
+function setupWorkspaceSliderRails() {
+  panelSelectorsRail?.destroy?.();
+  panelGridRail?.destroy?.();
+
+  panelSelectorsRail = createHorizontalSliderRail({
+    rail: document.getElementById('panel-selectors-rail'),
+    viewport: document.getElementById('panel-selectors-viewport'),
+    scroller: document.getElementById('panel-selectors'),
+    prevBtn: document.getElementById('panel-selectors-prev'),
+    nextBtn: document.getElementById('panel-selectors-next'),
+    sliderTrack: document.getElementById('panel-selectors-slider'),
+    sliderThumb: document.getElementById('panel-selectors-thumb'),
+    getStepPx: (el) => Math.max(180, Math.round(el.clientWidth * 0.72))
+  });
+
+  panelGridRail = createHorizontalSliderRail({
+    rail: document.getElementById('panel-grid-rail'),
+    scroller: document.getElementById('panel-grid'),
+    prevBtn: document.getElementById('panel-grid-prev'),
+    nextBtn: document.getElementById('panel-grid-next'),
+    sliderTrack: document.getElementById('panel-grid-slider'),
+    sliderThumb: document.getElementById('panel-grid-thumb'),
+    rangeLabel: document.getElementById('panel-grid-range'),
+    hideRailWhenFit: true,
+    enableWheelOnRail: true,
+    getStepPx: (gridEl) => {
+      const firstItem = gridEl.querySelector('.panel-item');
+      return firstItem
+        ? Math.max(240, Math.round(firstItem.getBoundingClientRect().width + 8))
+        : Math.max(300, Math.round(gridEl.clientWidth * 0.75));
+    },
+    formatRangeText: (gridEl) => formatVisiblePanelGridRange(gridEl)
+  });
+
+  bindHorizontalWheelScroll(document.getElementById('workspace-focus-tabs'));
+  bindHorizontalWheelScroll(document.getElementById('workspace-peek-panels'));
+}
+
+function scrollPanelSelectorIntoView(panelId, { behavior = 'smooth' } = {}) {
+  const scroller = document.getElementById('panel-selectors');
+  if (!scroller || !panelId) return;
+  const chip = [...scroller.querySelectorAll('.panel-selector')].find(
+    (node) => node.dataset.panelId === panelId
+  );
+  if (chip) {
+    panelSelectorsRail?.scrollToItem(chip, { behavior, padding: 10 });
+  }
+}
+
+function scrollPanelColumnIntoView(panelId, { behavior = 'smooth' } = {}) {
+  const grid = document.getElementById('panel-grid');
+  const panelEl = panelId ? document.getElementById(panelId) : null;
+  if (!grid || !panelEl) return;
+  panelGridRail?.scrollToItem(panelEl, { behavior, padding: 8 });
+}
+
 function setPanelGridLayout(layout) {
   currentLayout = layout;
   document.getElementById('panel-grid').className = `layout-${layout}`;
+  panelGridRail?.scheduleSync();
 }
 
 async function initializePanels() {
   try {
     const [local, legacy, enabled] = await Promise.all([
-      chrome.storage.local.get(WORKSPACE_STORAGE_KEY).catch(() => ({})),
-      chrome.storage.sync.get(['multiPanelProviders', 'multiPanelLayout', 'providerOrder']).catch(() => ({})),
+      typeof chrome !== 'undefined' && chrome.storage?.local
+        ? chrome.storage.local.get(WORKSPACE_STORAGE_KEY).catch(() => ({}))
+        : Promise.resolve({}),
+      typeof chrome !== 'undefined' && chrome.storage?.sync
+        ? chrome.storage.sync.get(['multiPanelProviders', 'multiPanelLayout', 'providerOrder']).catch(() => ({}))
+        : Promise.resolve({}),
       getEnabledProviders()
     ]);
     const available = new Set(enabled.map(provider => provider.id));
@@ -2881,6 +2994,17 @@ async function addPanel(providerId, {
 
   // Update panel selectors to show logo and name
   updatePanelSelectors();
+  if (saveConfig) {
+    requestAnimationFrame(() => {
+      scrollPanelSelectorIntoView(panel.id, { behavior: 'smooth' });
+      scrollPanelColumnIntoView(panel.id, { behavior: 'smooth' });
+      panelSelectorsRail?.sync();
+      panelGridRail?.sync();
+    });
+  } else {
+    panelSelectorsRail?.scheduleSync();
+    panelGridRail?.scheduleSync();
+  }
 }
 
 function removePanel(panelId, { saveConfig = true } = {}) {
@@ -3034,6 +3158,7 @@ async function switchPanelProvider(panelId, newProviderId) {
 
 function updatePanelSelectors() {
   const container = document.getElementById('panel-selectors');
+  const previousScrollLeft = container ? container.scrollLeft : 0;
   container.replaceChildren();
 
   for (const panel of panels) {
@@ -3041,6 +3166,14 @@ function updatePanelSelectors() {
     if (!provider) continue;
 
     const label = getPanelLabel(panel);
+    const closeTitle = getLocalizedText('workspaceCloseWindow', 'Close $1', [label]);
+    const headerCloseBtn = document.getElementById(panel.id)?.querySelector('.panel-close-btn');
+    if (headerCloseBtn) {
+      headerCloseBtn.disabled = panels.length <= 1;
+      headerCloseBtn.title = closeTitle;
+      headerCloseBtn.setAttribute('aria-label', closeTitle);
+    }
+
     const selector = document.createElement('div');
     selector.className = 'panel-selector';
     selector.dataset.panelId = panel.id;
@@ -3068,6 +3201,10 @@ function updatePanelSelectors() {
       if (broadcastGate.isActive()) return;
       panel.selected = !panel.selected;
       updateWorkspaceTargetSelection();
+      if (panel.selected) {
+        scrollPanelSelectorIntoView(panel.id, { behavior: 'smooth' });
+        scrollPanelColumnIntoView(panel.id, { behavior: 'smooth' });
+      }
       void saveProviderConfiguration();
     });
     target.addEventListener('dblclick', () => {
@@ -3077,13 +3214,16 @@ function updatePanelSelectors() {
 
     const remove = createIconButtonWithMarkup(
       'remove-panel',
-      getLocalizedText('workspaceCloseWindow', 'Close $1', [label]),
+      closeTitle,
       '<span class="material-symbols-outlined">close</span>'
     );
     remove.disabled = panels.length <= 1;
     remove.addEventListener('click', () => removePanel(panel.id));
     selector.append(target, remove);
     container.appendChild(selector);
+  }
+  if (container && previousScrollLeft > 0) {
+    container.scrollLeft = previousScrollLeft;
   }
   document.getElementById('workspace-empty').hidden = panels.length !== 0;
   const options = document.getElementById('workspace-target-options');
@@ -3112,6 +3252,8 @@ function updatePanelSelectors() {
   }));
   document.getElementById('unified-input').placeholder = getLocalizedText('workspacePrompt', 'Enter a prompt or add reference images…');
   updateWorkspaceTargetSelection();
+  panelSelectorsRail?.sync();
+  panelGridRail?.scheduleSync();
 }
 
 function updateWorkspaceTargetSelection() {
@@ -3185,7 +3327,10 @@ function selectWorkspaceTarget(id) {
   }
   updateWorkspaceTargetSelection();
   void saveProviderConfiguration();
-  if (id !== 'all') document.getElementById(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  if (id !== 'all') {
+    scrollPanelSelectorIntoView(id, { behavior: 'smooth' });
+    scrollPanelColumnIntoView(id, { behavior: 'smooth' });
+  }
   if (workspaceStageMode !== 'review') {
     document.getElementById('unified-input').focus({ preventScroll: true });
   }
@@ -3375,7 +3520,9 @@ function scheduleWorkspaceSave() {
 }
 
 function saveProviderConfiguration() {
-  if (panels.length === 0) return Promise.resolve();
+  if (panels.length === 0 || typeof chrome === 'undefined' || !chrome.storage?.local) {
+    return Promise.resolve();
+  }
   const state = { layout: currentLayout, panels: panels.map(serializeWorkspacePanel) };
   workspaceWrite = workspaceWrite
     .then(() => chrome.storage.local.set({ [WORKSPACE_STORAGE_KEY]: state }))
@@ -4234,7 +4381,10 @@ function getSnapshotPrompt() {
 /** Resolves with the mode picked last, read from storage the first time. */
 function loadPreferredSnapshotMode() {
   if (!preferredSnapshotModePromise) {
-    preferredSnapshotModePromise = chrome.storage.local.get(SNAPSHOT_MODE_STORAGE_KEY)
+    preferredSnapshotModePromise = (chrome?.storage?.local
+      ? chrome.storage.local.get(SNAPSHOT_MODE_STORAGE_KEY)
+      : Promise.resolve({})
+    )
       .then(result => {
         const mode = result?.[SNAPSHOT_MODE_STORAGE_KEY];
         // A mode picked on this page meanwhile wins over the stored one.
@@ -4253,7 +4403,7 @@ function savePreferredSnapshotMode(mode) {
   isPreferredSnapshotModeChosen = true;
   if (mode === preferredSnapshotMode) return;
   preferredSnapshotMode = mode;
-  chrome.storage.local.set({ [SNAPSHOT_MODE_STORAGE_KEY]: mode }).catch(error => {
+  chrome?.storage?.local?.set({ [SNAPSHOT_MODE_STORAGE_KEY]: mode }).catch(error => {
     console.warn('[Multi-Panel] Failed to save the snapshot mode:', error);
   });
 }
@@ -4319,7 +4469,7 @@ async function startSnapshotSource() {
 
 function getCurrentTabId() {
   if (!currentTabIdPromise) {
-    currentTabIdPromise = typeof chrome.tabs?.getCurrent === 'function'
+    currentTabIdPromise = typeof chrome?.tabs?.getCurrent === 'function'
       ? Promise.resolve(chrome.tabs.getCurrent()).then(tab => tab?.id ?? null).catch(() => null)
       : Promise.resolve(null);
   }
@@ -8912,12 +9062,21 @@ function enterPanelBigScreen(panelId) {
       : getLocalizedText('workspaceBigScreen', '大屏查看');
   }
   if (switched) {
+    scrollPanelSelectorIntoView(panelId, { behavior: 'smooth' });
+    const focusTabs = document.getElementById('workspace-focus-tabs');
+    const activeFocusTab = focusTabs?.querySelector('[aria-selected="true"]');
+    if (focusTabs && activeFocusTab) {
+      scrollItemIntoHorizontalView(focusTabs, activeFocusTab, { behavior: 'smooth', padding: 8 });
+    }
+    panelSelectorsRail?.scheduleSync();
+    panelGridRail?.scheduleSync();
     window.dispatchEvent(new Event('resize'));
   }
 }
 
 function exitPanelBigScreen({ silent = false } = {}) {
   if (!workspaceFocusedPanelId) return;
+  const previousFocusedId = workspaceFocusedPanelId;
   workspaceFocusedPanelId = null;
   renderWorkspaceFocusBar();
   const soloExpand = document.getElementById('workspace-solo-expand');
@@ -8925,6 +9084,11 @@ function exitPanelBigScreen({ silent = false } = {}) {
     soloExpand.textContent = getLocalizedText('workspaceBigScreen', '大屏查看');
   }
   if (!silent) {
+    requestAnimationFrame(() => {
+      scrollPanelColumnIntoView(previousFocusedId, { behavior: 'instant' });
+      panelSelectorsRail?.sync();
+      panelGridRail?.sync();
+    });
     window.dispatchEvent(new Event('resize'));
   }
 }

@@ -1761,5 +1761,17 @@
   },
   "appBrandSubtitle": {
     "message": "AI IMAGE STUDIO"
+  },
+  "workspaceScrollTabsLeft": {
+    "message": "Scroll window tabs left"
+  },
+  "workspaceScrollTabsRight": {
+    "message": "Scroll window tabs right"
+  },
+  "workspaceScrollPanelsLeft": {
+    "message": "Scroll canvas windows left"
+  },
+  "workspaceScrollPanelsRight": {
+    "message": "Scroll canvas windows right"
   }
 }

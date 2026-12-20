@@ -1740,5 +1740,17 @@
   },
   "appBrandSubtitle": {
     "message": "棱镜画坊 · AI STUDIO"
+  },
+  "workspaceScrollTabsLeft": {
+    "message": "向左滑动窗口页签"
+  },
+  "workspaceScrollTabsRight": {
+    "message": "向右滑动窗口页签"
+  },
+  "workspaceScrollPanelsLeft": {
+    "message": "向左滑动画布窗口"
+  },
+  "workspaceScrollPanelsRight": {
+    "message": "向右滑动画布窗口"
   }
 }

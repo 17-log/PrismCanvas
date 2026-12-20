@@ -12,8 +12,11 @@ let currentLocale = null;
  */
 async function loadTranslations(locale) {
   try {
-    const url = chrome.runtime.getURL(`_locales/${locale}/messages.json`);
+    const url = typeof chrome !== 'undefined' && typeof chrome.runtime?.getURL === 'function'
+      ? chrome.runtime.getURL(`_locales/${locale}/messages.json`)
+      : new URL(`../_locales/${locale}/messages.json`, import.meta.url).href;
     const response = await fetch(url);
+    if (!response.ok) return null;
     const messages = await response.json();
     return messages;
   } catch (error) {

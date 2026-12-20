@@ -1,0 +1,10 @@
+{
+  "name": "prismcanvas",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check multi-panel/multi-panel.js && node --check modules/tab-slider-rail.js && node --check modules/i18n.js && node --test tests/*.test.mjs",
+    "test": "npm run check"
+  }
+}
