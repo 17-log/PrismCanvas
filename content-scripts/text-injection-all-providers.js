@@ -191,7 +191,32 @@
       'div[contenteditable="true"].ProseMirror',
       'div[contenteditable="true"]'
     ],
-    gemini: ['.ql-editor'],
+    gemini: [
+      'rich-textarea .ql-editor',
+      '.ql-editor',
+      'rich-textarea .textarea[role="textbox"]',
+      'input-container .textarea[role="textbox"]',
+      'input-area-v2 .textarea[role="textbox"]',
+      '.input-area-container .textarea[role="textbox"]',
+      'div.textarea[role="textbox"][contenteditable]',
+      'rich-textarea [contenteditable]:not([contenteditable="false"])',
+      'input-container [role="textbox"][contenteditable]:not([contenteditable="false"])',
+      'input-area-v2 [role="textbox"][contenteditable]:not([contenteditable="false"])',
+      '.text-input-field [contenteditable]:not([contenteditable="false"])',
+      'rich-textarea textarea',
+      'input-container textarea',
+      'input-area-v2 textarea',
+      '.input-area-container textarea',
+      '.text-input-field textarea',
+      '[role="textbox"][aria-label*="Gemini" i]',
+      '[role="textbox"][aria-label*="问问"]',
+      '[role="textbox"][aria-label*="提示"]',
+      '[role="textbox"][aria-label*="prompt" i]',
+      'textarea[aria-label*="Gemini" i]',
+      'textarea[aria-label*="问问"]',
+      'textarea[placeholder*="问问"]',
+      'textarea[placeholder*="Ask Gemini" i]'
+    ],
     grok: ['.tiptap', '.ProseMirror', 'textarea'],
     deepseek: [
       'textarea[placeholder="Message DeepSeek"]',
@@ -356,9 +381,18 @@
       'input-container button[aria-label="上传和工具"]',
       'uploader button[aria-label="上传和工具"]',
       'button[aria-label="上传和工具"]',
+      'input-container button[aria-label*="添加"]',
+      'uploader button[aria-label*="添加"]',
+      '.input-area-container button[aria-label*="添加"]',
+      'button[aria-label="添加文件"]',
+      'button[aria-label="添加文件和工具"]',
+      'button[aria-label="添加照片和文件"]',
+      'button[aria-label="打开文件上传菜单"]',
       'input-container button[aria-label*="Upload" i]',
       'uploader button[aria-label*="Upload" i]',
       '.input-area-container button[aria-label*="Upload" i]',
+      'input-container button[aria-label*="Add" i]',
+      'input-container button[aria-label*="Attach" i]',
       'input-container button[aria-label*="上传"]',
       'uploader button[aria-label*="上传"]',
       '.input-area-container button[aria-label*="上传"]',
@@ -368,6 +402,9 @@
       '.input-area-container .add-button',
       'input-container button:has(mat-icon[fonticon="add"])',
       'input-container button:has(mat-icon[fonticon="plus"])',
+      'input-container button:has([data-mat-icon-name="add"])',
+      'input-area-v2 button:has(mat-icon[fonticon="add"])',
+      'input-area-v2 button:has([data-mat-icon-name="add"])',
       '.input-area-container button:has(mat-icon[fonticon="add"])',
       '.input-area-container button:has(mat-icon[fonticon="plus"])'
     ],
@@ -445,13 +482,30 @@
       'button[aria-label="Send message"]',
       'button[aria-label="发送消息"]',
       'button[aria-label="发送"]',
+      'button[aria-label="提交"]',
       'button[aria-label="傳送訊息"]',
       'button[aria-label="傳送"]',
+      'button[aria-label*="Send message" i]',
+      'button[aria-label*="Send prompt" i]',
+      'button[aria-label*="发送消息"]',
+      'button[aria-label*="发送提示"]',
+      'button[data-test-id="send-button"]',
+      'button[data-testid="send-button"]',
       'gem-icon-button.send-button button',
       'button.send-button',
+      'button.submit-button',
+      'button.submit',
       'button[mattooltip="Send message"]',
       'button[mattooltip="发送消息"]',
       'button[mattooltip="发送"]',
+      'input-container button:has(mat-icon[fonticon="arrow_upward"])',
+      'input-container button:has(mat-icon[fonticon="send"])',
+      'input-container button:has([data-mat-icon-name="arrow_upward"])',
+      'input-container button:has([data-mat-icon-name="send"])',
+      'input-area-v2 button:has(mat-icon[fonticon="arrow_upward"])',
+      'input-area-v2 button:has(mat-icon[fonticon="send"])',
+      'input-area-v2 button:has([data-mat-icon-name="arrow_upward"])',
+      'input-area-v2 button:has([data-mat-icon-name="send"])',
       '.input-area-container button:has(mat-icon[fonticon="arrow_upward"])',
       '.input-area-container button:has(mat-icon[fonticon="send"])',
       'button[aria-label="Submit"]'
@@ -1658,7 +1712,18 @@
     }
 
     if (provider === 'chatgpt' || provider === 'gemini') {
-      element.innerHTML = '<p><br></p>';
+      if (provider === 'gemini') {
+        const bridged = invokeGeminiMainBridge(element, { op: 'write-text', text: '', focus: focus !== false });
+        if (bridged?.ok && !readContentEditableBlockText(element).trim()) {
+          return;
+        }
+      }
+      const isPlainOnly = (element.getAttribute?.('contenteditable') || '').toLowerCase() === 'plaintext-only';
+      if (isPlainOnly) {
+        element.textContent = '';
+      } else {
+        element.innerHTML = '<p><br></p>';
+      }
       if (provider === 'gemini' && element.classList?.contains('ql-editor')) {
         element.classList.add('ql-blank');
       }
@@ -2004,7 +2069,7 @@
         if (!isUsableTextInputCandidate(candidate)) {
           continue;
         }
-        if (isVisibleElement(candidate)) {
+        if (isVisibleElement(candidate) || isWorkspaceRendered(candidate)) {
           return candidate;
         }
         if (!nonHiddenFallback) {
@@ -2034,9 +2099,46 @@
     return PROVIDER_SELECTORS[provider] || null;
   }
 
+  const GEMINI_NON_COMPOSER_ANCESTOR_SELECTOR =
+    'user-query, model-response, nav, aside, header, side-navigation, bard-sidenav, mat-sidenav, [inert]';
+
+  function findGeminiComposerInput() {
+    for (const selector of PROVIDER_SELECTORS.gemini || []) {
+      let matches = [];
+      try {
+        matches = querySelectorAllDeep(selector);
+      } catch {
+        continue;
+      }
+      let nonHiddenFallback = null;
+      for (const candidate of matches) {
+        if (candidate.closest?.(GEMINI_NON_COMPOSER_ANCESTOR_SELECTOR)) {
+          continue;
+        }
+        if (!isUsableTextInputCandidate(candidate)) {
+          continue;
+        }
+        if (isVisibleElement(candidate) || isWorkspaceRendered(candidate)) {
+          return candidate;
+        }
+        if (!nonHiddenFallback) {
+          nonHiddenFallback = candidate;
+        }
+      }
+      if (nonHiddenFallback) {
+        return nonHiddenFallback;
+      }
+    }
+    return null;
+  }
+
   function* findProviderInputs(provider) {
     if (provider === 'chatgpt') {
       yield getChatgptComposer()?.findEditor() || null;
+      return;
+    }
+    if (provider === 'gemini') {
+      yield findGeminiComposerInput();
       return;
     }
     for (const selector of PROVIDER_SELECTORS[provider] || []) {
@@ -3140,7 +3242,11 @@
 
     try {
       const isTextarea = element.tagName === 'TEXTAREA' || element.tagName === 'INPUT';
-      const isContentEditable = element.isContentEditable || element.getAttribute('contenteditable') === 'true';
+      const contentEditableAttr = (element.getAttribute('contenteditable') || '').toLowerCase();
+      const isContentEditable = element.isContentEditable ||
+        contentEditableAttr === 'true' ||
+        contentEditableAttr === 'plaintext-only' ||
+        (element.hasAttribute('contenteditable') && contentEditableAttr !== 'false');
 
       if (!isTextarea && !isContentEditable) {
         console.warn('Element is not a textarea or contenteditable:', element);
@@ -6336,13 +6442,63 @@
     '[role="menu"]'
   ];
 
+  const GEMINI_MAIN_BRIDGE_EVENT = '__prismcanvas_gemini_main_bridge__';
+  const GEMINI_MAIN_BRIDGE_REQ_ATTR = 'data-prismcanvas-gemini-bridge-req';
+  const GEMINI_MAIN_BRIDGE_RES_ATTR = 'data-prismcanvas-gemini-bridge-res';
+
+  function invokeGeminiMainBridge(targetElement, payload) {
+    const target = targetElement?.isConnected ? targetElement : document.documentElement;
+    if (!target || typeof target.setAttribute !== 'function') return null;
+    try {
+      target.setAttribute(GEMINI_MAIN_BRIDGE_REQ_ATTR, JSON.stringify(payload));
+      target.dispatchEvent(new Event(GEMINI_MAIN_BRIDGE_EVENT, { bubbles: true }));
+      const rawRes = target.getAttribute(GEMINI_MAIN_BRIDGE_RES_ATTR);
+      return rawRes ? JSON.parse(rawRes) : null;
+    } catch {
+      return null;
+    } finally {
+      try {
+        target.removeAttribute(GEMINI_MAIN_BRIDGE_REQ_ATTR);
+        target.removeAttribute(GEMINI_MAIN_BRIDGE_RES_ATTR);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+  }
+
+  async function dispatchGeminiMainWorldBridge(file, mode = 'paste', targetElement = null) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const base64 = arrayBufferToBase64(buffer);
+      const res = invokeGeminiMainBridge(targetElement || findProviderInput('gemini') || document.documentElement, {
+        op: 'upload-file',
+        base64,
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        mode
+      });
+      return {
+        ok: Boolean(res?.ok),
+        defaultPrevented: Boolean(res?.defaultPrevented),
+        intercepted: Boolean(res?.intercepted)
+      };
+    } catch {
+      return { ok: false, defaultPrevented: false, intercepted: false };
+    }
+  }
+
   function getGeminiComposerRoot(editor = null) {
-    const resolvedEditor = editor || querySelectorDeep('.ql-editor') || querySelectorDeep('[contenteditable="true"]');
+    const resolvedEditor = editor || findGeminiComposerInput() || querySelectorDeep('.ql-editor') || querySelectorDeep('[contenteditable="true"]');
+    const richWrapper = resolvedEditor?.closest?.('rich-textarea');
+    const aboveRichWrapper = richWrapper?.parentElement?.closest?.('input-container, input-area-v2, .input-area-container, .text-input-field, .input-area, [class*="input-area"], form') ||
+      richWrapper?.parentElement?.parentElement ||
+      null;
     return (
       resolvedEditor?.closest?.('input-container') ||
       resolvedEditor?.closest?.('input-area-v2') ||
       resolvedEditor?.closest?.('.input-area-container') ||
-      resolvedEditor?.closest?.('.input-area, [class*="input-area"], form') ||
+      aboveRichWrapper ||
+      resolvedEditor?.closest?.('.text-input-field, .input-area, [class*="input-area"], form') ||
       querySelectorDeep('input-container') ||
       querySelectorDeep('input-area-v2, .input-area-container, .input-area') ||
       resolvedEditor?.parentElement ||
@@ -6380,7 +6536,8 @@
   }
 
   function findGeminiUploadTrigger(composerRoot = null) {
-    const acceptTrigger = (el) => isVisibleElement(el) && !isGeminiDisallowedUploadTrigger(el);
+    const isGeminiControlRendered = (el) => isVisibleElement(el) || isWorkspaceRendered(el);
+    const acceptTrigger = (el) => isGeminiControlRendered(el) && !isGeminiDisallowedUploadTrigger(el);
     if (composerRoot) {
       const scopedSelectors = [
         'button[aria-label="Upload & tools"]',
@@ -6389,16 +6546,25 @@
         'button[mattooltip="Upload file"]',
         'button[aria-label="Add files"]',
         'button[aria-label="上传和工具"]',
+        'button[aria-label="添加文件"]',
+        'button[aria-label="添加文件和工具"]',
+        'button[aria-label="添加照片和文件"]',
+        'button[aria-label="打开文件上传菜单"]',
         'button[data-test-id*="upload" i]',
         '[data-test-id*="uploader" i] button',
         'uploader button[aria-label*="Upload" i]',
         'uploader button',
         'button.upload-card-button',
         'button[aria-label*="Upload" i]',
+        'button[aria-label*="Add" i]',
+        'button[aria-label*="Attach" i]',
         'button[aria-label*="上传"]',
+        'button[aria-label*="添加"]',
+        'button[aria-label*="附件"]',
         '.add-button',
         'button:has(mat-icon[fonticon="add"])',
-        'button:has(mat-icon[fonticon="plus"])'
+        'button:has(mat-icon[fonticon="plus"])',
+        'button:has([data-mat-icon-name="add"])'
       ];
       for (const selector of scopedSelectors) {
         try {
@@ -6413,7 +6579,19 @@
         }
       }
     }
-    return findDeepFirstVisibleElement(UPLOAD_BUTTON_SELECTORS.gemini, (el) => !isGeminiDisallowedUploadTrigger(el));
+    for (const selector of UPLOAD_BUTTON_SELECTORS.gemini || []) {
+      try {
+        const candidates = querySelectorAllDeep(selector);
+        for (const candidate of candidates) {
+          if (acceptTrigger(candidate)) {
+            return candidate;
+          }
+        }
+      } catch {
+        // Ignore unsupported selector
+      }
+    }
+    return null;
   }
 
   /**
@@ -6940,18 +7118,20 @@
     try {
       const isDoc = isDocumentAttachmentData(imageData);
       const file = await createAttachmentFile(imageData);
-      const editorSelectors = ['.ql-editor', '[contenteditable="true"]', 'div[contenteditable]'];
-      let editor = null;
-      for (const selector of editorSelectors) {
-        editor = querySelectorDeep(selector);
-        if (editor) break;
-      }
+      const editor = findGeminiComposerInput() ||
+        querySelectorDeep('.ql-editor') ||
+        querySelectorDeep('div.textarea[role="textbox"]') ||
+        querySelectorDeep('[contenteditable="true"]') ||
+        querySelectorDeep('div[contenteditable]');
       const composerRoot = getGeminiComposerRoot(editor);
       const isHydrogenComposer = Boolean(
-        composerRoot?.matches?.('input-container, uploader') ||
-        composerRoot?.querySelector?.('uploader, input-container, button[aria-label="Upload & tools"], [file-drop-zone]') ||
-        querySelectorDeep('input-container, uploader')
+        composerRoot?.matches?.('input-container, input-area-v2, uploader') ||
+        composerRoot?.querySelector?.('uploader, input-container, input-area-v2, rich-textarea, button[aria-label="Upload & tools"], [file-drop-zone]') ||
+        querySelectorDeep('input-container, input-area-v2, uploader, rich-textarea')
       );
+
+      // Arm MAIN-world OS file-picker suppression & off-DOM <input type="file">.click() capture
+      await dispatchGeminiMainWorldBridge(file, 'arm-intercept', editor || composerRoot);
 
       let fileInput = findGeminiMatchingFileInput(imageData, composerRoot);
       let openedUploadMenu = false;
@@ -6967,7 +7147,44 @@
           clickedUploadBtn = uploadBtn;
           uploadBtn.click();
           openedUploadMenu = true;
-          fileInput = await waitForFileInput(findMatch, 600);
+          fileInput = await waitForFileInput(findMatch, 450);
+          // In Gemini Carbon / Neon, clicking "+" opens a menu where clicking "上传文件 / Upload files"
+          // either mounts the <input type="file"> OR triggers an off-DOM <input type="file">.click()
+          // (which gemini-main-compat.js intercepts cleanly without opening an OS dialog!).
+          if (!fileInput) {
+            const localUploadItem = querySelectorAllDeep(
+              '[data-test-id*="local" i][data-test-id*="upload" i], [role="menuitem"], .mat-mdc-menu-item, button',
+              document.querySelector('.cdk-overlay-container') || document
+            ).find((el) => {
+              if (!(isVisibleElement(el) || isWorkspaceRendered(el)) || el === uploadBtn || el.closest?.(GEMINI_SIDEBAR_ANCESTOR_SELECTOR)) return false;
+              const txt = getElementAccessibleText(el);
+              return /\b(?:upload\s+files?|upload\s+images?|from\s+computer|local\s+files?)\b|上传文件|上传图片|本地文件|从电脑上传/.test(txt);
+            });
+            if (localUploadItem) {
+              localUploadItem.click();
+              await sleep(120);
+              const interceptState = invokeGeminiMainBridge(editor || document.documentElement, {
+                op: 'upload-file',
+                mode: 'check-intercept'
+              });
+              if (interceptState?.intercepted) {
+                await sleep(50);
+                closeGeminiUploadMenu(clickedUploadBtn);
+                if (workspace) {
+                  return createImageInjectionSuccess();
+                }
+                const confirmedIntercept = await waitForPreviewIncrease(
+                  () => countGeminiAttachmentPreviews(composerRoot || document, imageData, { excludeRejectionUi: true }),
+                  0,
+                  getPreviewTimeoutMs(imageData)
+                );
+                return confirmedIntercept
+                  ? createImageInjectionSuccess()
+                  : createImageInjectionFailure(IMAGE_INJECTION_REASONS.PREVIEW_TIMEOUT);
+              }
+              fileInput = await waitForFileInput(findMatch, 450);
+            }
+          }
         }
 
         // A just-dismissed upload menu can still be detaching with only its image/*,video/*
@@ -7106,13 +7323,17 @@
         const baselineRejections = getGeminiRejectionAlertElements();
         const previousCount = countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true });
         dispatchFileDragEvents(dropTarget, file);
+        const probeDropped = async (ms) => waitForPreviewIncrease(
+          () => countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true }) +
+            (hasGeminiDeferredPreviewWrapper(composerRoot || document) ? 1 : 0),
+          previousCount,
+          ms
+        );
+        if (!(await probeDropped(450))) {
+          await dispatchGeminiMainWorldBridge(file, 'drop', dropTarget);
+        }
         if (workspace) {
-          const started = await waitForPreviewIncrease(
-            () => countGeminiAttachmentPreviews(document, imageData, { excludeRejectionUi: true }) +
-              (hasGeminiDeferredPreviewWrapper(composerRoot || document) ? 1 : 0),
-            previousCount,
-            Math.min(2200, getPreviewTimeoutMs(imageData))
-          );
+          const started = await probeDropped(Math.min(2200, getPreviewTimeoutMs(imageData)));
           if (started) {
             return createImageInjectionSuccess();
           }
@@ -7141,9 +7362,21 @@
         return createImageInjectionFailure(IMAGE_INJECTION_REASONS.CONTROL_NOT_FOUND);
       }
 
-      if (workspace && dropzone) {
-        dispatchFileDragEvents(dropzone, file);
-        return createImageInjectionSuccess();
+      const pastePreviewScope = composerRoot || document;
+      const countImageEvidence = () =>
+        countGeminiAttachmentPreviews(pastePreviewScope, imageData, { excludeRejectionUi: true }) +
+        (hasGeminiDeferredPreviewWrapper(pastePreviewScope) ? 1 : 0);
+      const previousImageEvidence = countImageEvidence();
+
+      if (dropzone) {
+        const dropConsumed = dispatchFileDragEvents(dropzone, file);
+        if (dropConsumed || await waitForPreviewIncrease(countImageEvidence, previousImageEvidence, 380)) {
+          return createImageInjectionSuccess();
+        }
+        const mainDrop = await dispatchGeminiMainWorldBridge(file, 'drop', dropzone);
+        if (mainDrop.defaultPrevented || await waitForPreviewIncrease(countImageEvidence, previousImageEvidence, 450)) {
+          return createImageInjectionSuccess();
+        }
       }
 
       // Create DataTransfer for clipboard data
@@ -7157,39 +7390,29 @@
       const pasteEvent = new ClipboardEvent('paste', {
         bubbles: true,
         cancelable: true,
+        composed: true,
         clipboardData: dataTransfer
       });
 
-      const pastePreviewScope = composerRoot || document;
-      const previousPastePreviewCount = countGeminiAttachmentPreviews(pastePreviewScope, imageData, {
-        excludeRejectionUi: true
-      });
       editor.dispatchEvent(pasteEvent);
       console.log('[Image Injection] Gemini: Paste event dispatched');
 
-      // The workbench waits for the live preview. An unconsumed paste can also
-      // finish asynchronously, so don't follow it with a second transport.
-      if (workspace || pasteEvent.defaultPrevented) {
-        return createImageInjectionSuccess();
-      }
-      const pastePreviewed = await waitForPreviewIncrease(
-        () => countGeminiAttachmentPreviews(pastePreviewScope, imageData, { excludeRejectionUi: true }),
-        previousPastePreviewCount,
-        GEMINI_CLASSIC_PASTE_PREVIEW_PROBE_MS
-      );
-      if (pastePreviewed) {
+      if (pasteEvent.defaultPrevented || await waitForPreviewIncrease(countImageEvidence, previousImageEvidence, GEMINI_CLASSIC_PASTE_PREVIEW_PROBE_MS)) {
         return createImageInjectionSuccess();
       }
 
-      // Paste went unhandled: use drop as the transport, on the outer dropzone when present.
-      const dropTarget = dropzone || editor;
-      const dropEvent = new DragEvent('drop', {
-        bubbles: true,
-        cancelable: true,
-        dataTransfer: dataTransfer
-      });
-      dropTarget.dispatchEvent(dropEvent);
-      console.log('[Image Injection] Gemini: Drop event dispatched');
+      // Isolated-world paste was not consumed: invoke MAIN-world native File/ClipboardEvent paste, then MAIN-world drop!
+      const mainPaste = await dispatchGeminiMainWorldBridge(file, 'paste', editor);
+      if (mainPaste.defaultPrevented || await waitForPreviewIncrease(countImageEvidence, previousImageEvidence, 450)) {
+        return createImageInjectionSuccess();
+      }
+
+      const dropTarget = dropzone || composerRoot || editor;
+      dispatchFileDragEvents(dropTarget, file);
+      if (!(await waitForPreviewIncrease(countImageEvidence, previousImageEvidence, 350))) {
+        await dispatchGeminiMainWorldBridge(file, 'drop', dropTarget);
+      }
+      console.log('[Image Injection] Gemini: Drop fallback dispatched');
 
       return createImageInjectionSuccess();
     } catch (error) {
@@ -8422,7 +8645,7 @@
     for (const selector of SEND_BUTTON_SELECTORS[provider]) {
       const button = querySelectorAllDeep(selector, root).find(node => isWorkspaceRendered(node) &&
         !node.matches('[data-testid="stop-button"], .stop-button') &&
-        !/stop|cancel|voice|microphone|停止|取消|语音|語音|麦克风/i.test(node.getAttribute('aria-label') || '') &&
+        !/stop|cancel|voice|microphone|upload|attach|add\s+file|open\s+upload|停止|取消|语音|語音|麦克风|上传|添加文件|打开.*菜单/i.test(node.getAttribute('aria-label') || '') &&
         isProviderSendControlEnabled(provider, node));
       if (button) return button;
     }
@@ -8525,10 +8748,21 @@
         return isWritten();
       };
 
-      // ChatGPT 6.x (Lexical/ProseMirror [data-composer-markdown]) & Codex/Work mode (React 19 textarea / rich editor):
-      // Execute inside MAIN world first so React _valueTracker and Lexical/ProseMirror paste state stay 100% synced.
+      // ChatGPT 6.x & Gemini Neon / Carbon / Hydrogen:
+      // Execute inside MAIN world first so React _valueTracker, Quill __quill, Angular Signals,
+      // and Lexical/ProseMirror state stay 100% synced even inside unfocused iframes!
       if (provider === 'chatgpt') {
         const bridgeRes = invokeChatgptMainBridge(editor, {
+          op: 'write-text',
+          text: expected ? text : ''
+        });
+        if (bridgeRes?.ok) {
+          if (!expected || isWritten() || await waitBrieflyForWrite(220)) {
+            return true;
+          }
+        }
+      } else if (provider === 'gemini') {
+        const bridgeRes = invokeGeminiMainBridge(editor, {
           op: 'write-text',
           text: expected ? text : ''
         });
@@ -8744,7 +8978,8 @@
   }
 
   function getWorkspaceUserTurns(provider) {
-    const selector = provider === 'gemini' ? 'user-query'
+    const selector = provider === 'gemini'
+      ? 'user-query, [data-test-id="user-query"], [data-testid="user-query"], [data-turn-role="user"]'
       : [
           '[data-message-author-role="user"]',
           '[data-turn="user"]',
@@ -8994,6 +9229,47 @@
     return false;
   }
 
+  const GEMINI_STOP_BUTTON_SELECTOR = [
+    'button[aria-label="Stop response"]',
+    'button[aria-label*="Stop response" i]',
+    'button[aria-label*="Stop generating" i]',
+    'button[aria-label="停止回答"]',
+    'button[aria-label="停止生成"]',
+    'button[aria-label*="停止回答"]',
+    'button[data-test-id*="stop" i]',
+    '.stop-icon'
+  ].join(', ');
+
+  function triggerGeminiSubmitAction(editor, button = null) {
+    if (button) {
+      const bridged = invokeGeminiMainBridge(button, { op: 'submit', mode: 'auto' });
+      if (!bridged?.ok) {
+        button.click();
+      }
+      return true;
+    }
+    if (editor) {
+      const bridged = invokeGeminiMainBridge(editor, { op: 'submit', mode: 'enter-only' });
+      if (bridged?.ok) {
+        return true;
+      }
+      safeFocusElement(editor);
+      const keyInit = {
+        key: 'Enter',
+        code: 'Enter',
+        keyCode: 13,
+        which: 13,
+        bubbles: true,
+        cancelable: true
+      };
+      editor.dispatchEvent(new KeyboardEvent('keydown', keyInit));
+      editor.dispatchEvent(new KeyboardEvent('keypress', keyInit));
+      editor.dispatchEvent(new KeyboardEvent('keyup', keyInit));
+      return true;
+    }
+    return false;
+  }
+
   async function waitForWorkspaceSubmission(provider, before, beforeErrors, expectedText, attachments, deadline, startPath = null) {
     const waitStartedAt = Date.now();
     const confirmBy = Math.min(deadline, waitStartedAt + 20000);
@@ -9004,7 +9280,7 @@
     const gemini = provider === 'gemini';
     const previousGeminiTurn = gemini ? before.findLast(turn => turn.inTranscript) : null;
     let sawTurnWithoutPrompt = false;
-    let retriedChatgptFallbackSubmit = false;
+    let retriedFallbackSubmit = false;
     while (Date.now() < confirmBy && workspaceCancelNonce === cancelSnapshot) {
       const turns = getWorkspaceUserTurns(provider);
       const current = gemini ? turns.filter(turn => turn.inTranscript) : turns;
@@ -9019,14 +9295,14 @@
       const editor = findProviderInput(provider);
       const draft = readWorkspaceDraft(provider, editor);
       const livePath = getWorkspaceConversationPath(provider);
-      const navigatedToFreshTaskOrChat = Boolean(!gemini && !startPath && livePath);
+      const navigatedToFreshTaskOrChat = Boolean(!startPath && livePath);
       const consumed = editor
         ? (!draft && getWorkspaceAttachments(provider, editor, attachments).count === 0)
         : navigatedToFreshTaskOrChat;
 
       if (hasNewTurn && matchesWorkspaceTurn(provider, last, expected) && (expected || consumed)) return 'confirmed';
 
-      // ChatGPT / Codex SPA transition, multi-turn (/c/<id>) consumption, or streaming confirmation:
+      // ChatGPT / Codex / `/images/` gallery SPA transition, multi-turn (/c/<id>) consumption, or streaming confirmation:
       if (!gemini && consumed && !sawTurnWithoutPrompt) {
         const hasStopOrBusy = Boolean(document.querySelector(CHATGPT_STOP_BUTTON_SELECTOR));
         if (hasStopOrBusy) {
@@ -9037,9 +9313,21 @@
         if (navigatedToFreshTaskOrChat && elapsedMs >= 550 && noSendError) {
           return 'confirmed';
         }
-        // Multi-turn follow-up / regeneration inside an existing conversation (/c/<id>):
-        // Draft was verified non-empty before submit and is now cleanly consumed with zero errors!
-        if (startPath && elapsedMs >= 900 && noSendError && !readWorkspaceDraft(provider, findProviderInput(provider))) {
+        // Multi-turn follow-up (/c/<id>) OR inline gallery generation on /images/ (where ChatGPT generates
+        // directly in the gallery grid without mounting a [data-message-author-role="user"] bubble):
+        const isChatgptImagesGallery = /^\/images(?:\/|$)/i.test(location.pathname || '');
+        if ((startPath || isChatgptImagesGallery) && elapsedMs >= 900 && noSendError && !readWorkspaceDraft(provider, findProviderInput(provider))) {
+          return 'confirmed';
+        }
+      }
+
+      // Gemini Neon ("对话" / "任务" mode) fallback confirmation when draft+attachments are cleanly consumed,
+      // zero dropped-prompt turn appeared (`!sawTurnWithoutPrompt`), and Gemini transitioned to `/app/<id>` or is actively streaming:
+      if (gemini && consumed && !sawTurnWithoutPrompt && !hasNewTurn) {
+        const elapsedMs = Date.now() - waitStartedAt;
+        const noSendError = ![...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error));
+        const hasGeminiBusy = Boolean(querySelectorDeep(GEMINI_STOP_BUTTON_SELECTOR));
+        if (noSendError && elapsedMs >= 900 && (hasGeminiBusy || navigatedToFreshTaskOrChat)) {
           return 'confirmed';
         }
       }
@@ -9049,12 +9337,16 @@
         if ([...getWorkspaceSendErrors()].some(error => !beforeErrors.has(error))) {
           return 'submission-rejected';
         }
-        // If ChatGPT/Codex button ignored the first click and draft is still sitting unconsumed after 650ms,
+        // If ChatGPT/Codex or Gemini Neon button ignored the first click and draft is still sitting unconsumed after 650ms,
         // fire a one-time fallback submit (MAIN-world button click or Enter/requestSubmit).
-        if (provider === 'chatgpt' && !retriedChatgptFallbackSubmit && Date.now() - waitStartedAt >= 650) {
-          retriedChatgptFallbackSubmit = true;
+        if (!retriedFallbackSubmit && Date.now() - waitStartedAt >= 650) {
+          retriedFallbackSubmit = true;
           const retryBtn = findWorkspaceSendButton(provider, editor);
-          triggerChatgptSubmitAction(editor, retryBtn || null);
+          if (provider === 'chatgpt') {
+            triggerChatgptSubmitAction(editor, retryBtn || null);
+          } else if (provider === 'gemini') {
+            triggerGeminiSubmitAction(editor, retryBtn || null);
+          }
         }
       }
       await sleep(150);
@@ -9294,18 +9586,18 @@
         } else {
           draftReadySince = draftReadySince || Date.now();
           const button = action === 'submit' ? findWorkspaceSendButton(provider, editor) : null;
-          // Minimalist ChatGPT Codex/Work composers ("随心输入") may submit via Enter without rendering a visible send button.
-          const canSubmitViaChatgptEnter = Boolean(
+          // Minimalist ChatGPT Codex/Work or Gemini Neon composers may submit via Enter without rendering a matched send button.
+          const canSubmitViaEditorEnter = Boolean(
             action === 'submit' &&
             !button &&
-            provider === 'chatgpt' &&
-            Date.now() - draftReadySince >= 650
+            (provider === 'chatgpt' || provider === 'gemini') &&
+            Date.now() - draftReadySince >= 700
           );
-          notReady = action === 'submit' && !button && !canSubmitViaChatgptEnter ? 'send-control-unavailable' : '';
+          notReady = action === 'submit' && !button && !canSubmitViaEditorEnter ? 'send-control-unavailable' : '';
           if (!notReady && stableEditor !== editor) {
             stableEditor = editor;
             stableSince = Date.now();
-          } else if (!notReady && (canSubmitViaChatgptEnter || Date.now() - stableSince >= WORKSPACE_DRAFT_SETTLE_MS)) {
+          } else if (!notReady && (canSubmitViaEditorEnter || Date.now() - stableSince >= WORKSPACE_DRAFT_SETTLE_MS)) {
             // A rendered editor can be ahead of the site's internal draft.
             // Recheck the stable draft and live composer before clicking.
             if (action === 'fill') return result;
@@ -9316,6 +9608,8 @@
             try {
               if (provider === 'chatgpt') {
                 triggerChatgptSubmitAction(editor, button || null);
+              } else if (provider === 'gemini') {
+                triggerGeminiSubmitAction(editor, button || null);
               } else {
                 button.click();
               }

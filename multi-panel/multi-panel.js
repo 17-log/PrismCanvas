@@ -1059,14 +1059,27 @@ function syncPanelGeminiAccountControl(panel) {
   fitPanelSelectWidth(select);
 }
 
-function renderPanelLoadingContent(loadingEl, provider, messageText) {
+function renderPanelLoadingContent(loadingEl, provider, messageText, explicitPanelId = null) {
   const icon = createProviderIconImage(provider, 'loading-icon');
   icon.alt = '';
   const textSpan = document.createElement('span');
   textSpan.className = 'loading-text';
   textSpan.setAttribute('role', 'status');
   textSpan.textContent = messageText;
-  loadingEl.replaceChildren(icon, textSpan);
+  const children = [icon, textSpan];
+  const targetPanelId = explicitPanelId || loadingEl.dataset?.panelId || loadingEl.closest?.('.panel-item')?.id || '';
+  if (targetPanelId) {
+    loadingEl.dataset.panelId = targetPanelId;
+    const totalCount = panels.length + (panels.some((p) => p.id === targetPanelId) ? 0 : 1);
+    const quickClose = document.createElement('button');
+    quickClose.type = 'button';
+    quickClose.className = 'panel-loading-close-btn';
+    quickClose.hidden = totalCount <= 1;
+    quickClose.textContent = getLocalizedText('workspaceCloseThisWindow', '关闭此窗口');
+    quickClose.addEventListener('click', () => removePanel(targetPanelId));
+    children.push(quickClose);
+  }
+  loadingEl.replaceChildren(...children);
 }
 
 function showPanelLoadingState(panelEl, provider) {
@@ -2901,7 +2914,8 @@ async function addPanel(providerId, {
 
   const loadingEl = document.createElement('div');
   loadingEl.className = 'panel-loading';
-  renderPanelLoadingContent(loadingEl, provider, getLocalizedText('workspaceLoadingWindow', 'Loading $1…', [label]));
+  loadingEl.dataset.panelId = panelId;
+  renderPanelLoadingContent(loadingEl, provider, getLocalizedText('workspaceLoadingWindow', 'Loading $1…', [label]), panelId);
 
   const iframe = document.createElement('iframe');
   iframe.title = label;
@@ -3008,9 +3022,26 @@ async function addPanel(providerId, {
 }
 
 function removePanel(panelId, { saveConfig = true } = {}) {
-  if (saveConfig && broadcastGate.isActive()) return;
+  if (saveConfig && panels.length <= 1) return;
   const panelIndex = panels.findIndex(p => p.id === panelId);
   if (panelIndex === -1) return;
+
+  const removingPanel = panels[panelIndex];
+  // If a broadcast/upload is currently waiting on this panel, cancel ONLY this panel's waiter
+  // so the user can always close a stuck or unwanted 5th+ window immediately without blocking!
+  if (removingPanel?.iframe?.contentWindow) {
+    try {
+      postToPanelFrame(removingPanel, { type: WORKSPACE_CANCEL, context: 'multi-panel' });
+    } catch {
+      // Ignore detached frame errors
+    }
+  }
+  for (const waiter of Array.from(activeSendWaiters)) {
+    if (waiter.panelId === panelId) {
+      waiter.cancel('cancelled');
+      activeSendWaiters.delete(waiter);
+    }
+  }
 
   customApiHostBridge?.abortPanelStream(panelId);
   customSwRecoveryController?.notifyPanelRemoved(panelId);
@@ -3159,6 +3190,9 @@ async function switchPanelProvider(panelId, newProviderId) {
 function updatePanelSelectors() {
   const container = document.getElementById('panel-selectors');
   const previousScrollLeft = container ? container.scrollLeft : 0;
+  if (container) {
+    container.dataset.dense = String(panels.length >= 5);
+  }
   container.replaceChildren();
 
   for (const panel of panels) {
@@ -3226,17 +3260,23 @@ function updatePanelSelectors() {
     container.scrollLeft = previousScrollLeft;
   }
   document.getElementById('workspace-empty').hidden = panels.length !== 0;
+  document.querySelectorAll('.panel-loading-close-btn').forEach((btn) => {
+    btn.hidden = panels.length <= 1;
+  });
   const options = document.getElementById('workspace-target-options');
   options.replaceChildren(...panels.map(panel => {
     const provider = getProviderById(panel.providerId);
-    const row = document.createElement('label');
-    row.className = 'workspace-target-row';
+    const panelTitle = getPanelLabel(panel);
+    const row = document.createElement('div');
+    row.className = 'workspace-target-row-wrap';
+    const labelWrap = document.createElement('label');
+    labelWrap.className = 'workspace-target-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.dataset.panelId = panel.id;
     const label = document.createElement('span');
-    label.textContent = getPanelLabel(panel);
-    row.append(checkbox, label);
+    label.textContent = panelTitle;
+    labelWrap.append(checkbox, label);
     if (provider) {
       const icon = createProviderIconImage(provider, 'workspace-target-icon');
       icon.alt = '';
@@ -3248,6 +3288,22 @@ function updatePanelSelectors() {
       updateWorkspaceTargetSelection();
       void saveProviderConfiguration();
     });
+    row.appendChild(labelWrap);
+    if (panels.length > 1) {
+      const closeRowBtn = document.createElement('button');
+      closeRowBtn.type = 'button';
+      closeRowBtn.className = 'workspace-target-row-close';
+      const closeTitle = getLocalizedText('workspaceCloseWindow', 'Close $1', [panelTitle]);
+      closeRowBtn.title = closeTitle;
+      closeRowBtn.setAttribute('aria-label', closeTitle);
+      closeRowBtn.textContent = '×';
+      closeRowBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removePanel(panel.id);
+      });
+      row.appendChild(closeRowBtn);
+    }
     return row;
   }));
   document.getElementById('unified-input').placeholder = getLocalizedText('workspacePrompt', 'Enter a prompt or add reference images…');
@@ -4264,6 +4320,7 @@ export async function sendToPanel(
     });
 
     if (waiter) {
+      waiter.panelId = panel.id;
       activeSendWaiters.add(waiter);
       try {
         return await waiter.promise;
@@ -6814,7 +6871,7 @@ function showPanelOverflowMenu(panelId, anchorBtn) {
     'close',
     getLocalizedText('workspaceCloseWindow', 'Close $1', [getPanelLabel(panel)]),
     () => removePanel(panel.id),
-    { danger: true, disabled: broadcastGate.isActive() || panels.length <= 1 }
+    { danger: true, disabled: panels.length <= 1 }
   );
 
   const rect = anchorBtn.getBoundingClientRect();

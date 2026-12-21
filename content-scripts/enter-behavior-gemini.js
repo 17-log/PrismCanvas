@@ -133,20 +133,24 @@ function handleEnterSwap(event) {
   const activeElement = document.activeElement;
 
   // Check if this is Gemini's input area:
-  // 1. Main prompt: Quill editor (contentEditable div with ql-editor class)
-  // 2. Editing area: Regular textarea (appears when editing old messages)
-  const isQuillEditor = activeElement &&
+  // 1. Main prompt: Quill editor (.ql-editor) or Gemini Neon rich-textarea (div.textarea[role="textbox"], contenteditable="true" or "plaintext-only")
+  // 2. Editing area: Regular textarea
+  const isRichEditor = Boolean(
+    activeElement &&
     activeElement.tagName === "DIV" &&
-    activeElement.contentEditable === "true" &&
-    (activeElement.classList.contains("ql-editor") ||
-      (activeElement.classList.contains("textarea") &&
-        activeElement.getAttribute("role") === "textbox"));
+    (activeElement.isContentEditable || activeElement.contentEditable === "true" || activeElement.contentEditable === "plaintext-only") &&
+    (
+      activeElement.classList.contains("ql-editor") ||
+      (activeElement.classList.contains("textarea") && activeElement.getAttribute("role") === "textbox") ||
+      Boolean(activeElement.closest?.("rich-textarea, input-container, input-area-v2"))
+    )
+  );
 
   const isEditingTextarea = activeElement &&
     activeElement.tagName === "TEXTAREA" &&
     activeElement.offsetParent !== null; // visible check
 
-  if (!isQuillEditor && !isEditingTextarea) {
+  if (!isRichEditor && !isEditingTextarea) {
     return;
   }
 
