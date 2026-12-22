@@ -224,20 +224,82 @@ export function createHorizontalSliderRail({
   let rafId = 0;
   let lastMetrics = computeSliderMetrics();
   let activeDrag = null;
+  let isOverflowActive = false;
+  let overflowLatched = false;
+  let lastChildCount = -1;
+  let lastWindowWidth = -1;
+  let flipTimestamps = [];
+
+  const getChildCount = () => {
+    if (scroller.children && typeof scroller.children.length === 'number') {
+      return scroller.children.length;
+    }
+    if (typeof scroller.childElementCount === 'number') {
+      return scroller.childElementCount;
+    }
+    return 0;
+  };
+
+  const getWindowWidth = () => {
+    if (typeof window !== 'undefined' && typeof window.innerWidth === 'number') {
+      return window.innerWidth;
+    }
+    return 0;
+  };
 
   const syncNow = () => {
     rafId = 0;
-    // If hideRailWhenFit hid the rail, read scroller dimensions first to decide visibility.
-    const preOverflow = scroller.scrollWidth - scroller.clientWidth > OVERFLOW_TOLERANCE_PX;
+    const childCount = getChildCount();
+    const winWidth = getWindowWidth();
+    if (childCount !== lastChildCount || (lastWindowWidth >= 0 && Math.abs(winWidth - lastWindowWidth) > 2)) {
+      overflowLatched = false;
+      flipTimestamps = [];
+    }
+    lastChildCount = childCount;
+    lastWindowWidth = winWidth;
+
+    const rawOverflowPx = scroller.scrollWidth - scroller.clientWidth;
+    let nextOverflow;
+    if (overflowLatched) {
+      // Release latch only if content genuinely fits with generous margin (> 64px spare)
+      if (rawOverflowPx < -64) {
+        overflowLatched = false;
+        nextOverflow = false;
+      } else {
+        nextOverflow = true;
+      }
+    } else if (isOverflowActive) {
+      // Hysteresis: once active, stay active until overflow drops to <= 0.5px
+      nextOverflow = rawOverflowPx > 0.5;
+    } else {
+      nextOverflow = rawOverflowPx > OVERFLOW_TOLERANCE_PX;
+    }
+
+    if (nextOverflow !== isOverflowActive) {
+      const now = typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now()
+        : Date.now();
+      flipTimestamps = flipTimestamps.filter((t) => now - t < 400);
+      flipTimestamps.push(now);
+      if (flipTimestamps.length >= 3) {
+        overflowLatched = true;
+        nextOverflow = true;
+      }
+      isOverflowActive = nextOverflow;
+    }
+
+    const preOverflow = isOverflowActive;
     if (rail) {
-      rail.dataset.overflow = String(preOverflow);
-      if (hideRailWhenFit) {
+      if (rail.dataset.overflow !== String(preOverflow)) {
+        rail.dataset.overflow = String(preOverflow);
+      }
+      if (hideRailWhenFit && rail.hidden !== !preOverflow) {
         rail.hidden = !preOverflow;
       }
     }
-    if (prevBtn) prevBtn.hidden = !preOverflow;
-    if (nextBtn) nextBtn.hidden = !preOverflow;
-    if (sliderTrack) sliderTrack.hidden = !preOverflow;
+    if (prevBtn && prevBtn.hidden !== !preOverflow) prevBtn.hidden = !preOverflow;
+    if (nextBtn && nextBtn.hidden !== !preOverflow) nextBtn.hidden = !preOverflow;
+    if (sliderTrack && sliderTrack.hidden !== !preOverflow) sliderTrack.hidden = !preOverflow;
 
     const trackWidth = sliderTrack && preOverflow
       ? (sliderTrack.clientWidth || scroller.clientWidth)
@@ -247,7 +309,8 @@ export function createHorizontalSliderRail({
       scrollLeft: scroller.scrollLeft,
       scrollWidth: scroller.scrollWidth,
       clientWidth: scroller.clientWidth,
-      trackWidth
+      trackWidth,
+      tolerance: preOverflow ? 0 : OVERFLOW_TOLERANCE_PX
     });
     lastMetrics = metrics;
 
@@ -264,7 +327,7 @@ export function createHorizontalSliderRail({
       sliderThumb.style.width = `${metrics.thumbWidth}px`;
       sliderThumb.style.transform = `translate3d(${metrics.thumbLeft}px, 0, 0)`;
     } else if (sliderThumb) {
-      sliderThumb.style.width = '0px';
+      sliderThumb.style.width = preOverflow ? `${Math.max(0, trackWidth)}px` : '0px';
       sliderThumb.style.transform = 'translate3d(0, 0, 0)';
     }
 
@@ -392,6 +455,7 @@ export function createHorizontalSliderRail({
   return {
     sync: syncNow,
     scheduleSync,
+    isOverflowLatched: () => overflowLatched,
     scrollToItem(itemEl, options) {
       scrollItemIntoHorizontalView(scroller, itemEl, options);
       scheduleSync();

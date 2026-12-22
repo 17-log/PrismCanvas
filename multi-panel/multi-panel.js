@@ -191,6 +191,11 @@ const panelFitObserver = typeof ResizeObserver === 'function'
     entries.forEach(({ target }) => {
       const panel = panels.find(candidate => candidate.iframe?.parentElement === target);
       if (panel) {
+        const nextWidth = target.clientWidth;
+        if (typeof panel.lastFitObservedWidth === 'number' && Math.abs(nextWidth - panel.lastFitObservedWidth) < 1) {
+          return;
+        }
+        panel.lastFitObservedWidth = nextWidth;
         updatePanelFit(panel);
       }
     });
@@ -3252,6 +3257,7 @@ function updatePanelSelectors() {
   const previousScrollLeft = container ? container.scrollLeft : 0;
   if (container) {
     container.dataset.dense = String(panels.length >= 5);
+    container.dataset.compactToolbar = String(panels.length >= 4);
   }
   container.replaceChildren();
 

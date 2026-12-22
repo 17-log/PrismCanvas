@@ -15,7 +15,7 @@ export const PANEL_FIT_TOLERANCE_PX = 4;
  * A page that needs more room again this soon after being given less is
  * flipping between layouts; it keeps the wider width until the panel resizes.
  */
-export const PANEL_FIT_BOUNCE_MS = 1500;
+export const PANEL_FIT_BOUNCE_MS = 5000;
 
 /**
  * @param {number} available - Panel content width in CSS pixels.

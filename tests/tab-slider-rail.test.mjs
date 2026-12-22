@@ -232,3 +232,38 @@ test('createHorizontalSliderRail toggles controls on overflow and scrolls via ch
 
   controller.destroy();
 });
+
+test('createHorizontalSliderRail circuit-breaker latches overflow on adversarial width feedback loops', () => {
+  globalThis.window ??= createMockElement();
+  const rail = createMockElement({ clientWidth: 400, scrollWidth: 400 });
+  const scroller = createMockElement({ clientWidth: 340, scrollWidth: 385, scrollLeft: 0 });
+  scroller.children = [{}, {}, {}];
+  const prevBtn = createMockElement();
+  const nextBtn = createMockElement();
+  const sliderTrack = createMockElement({ clientWidth: 340 });
+  const sliderThumb = createMockElement({ clientWidth: 100 });
+
+  const controller = createHorizontalSliderRail({
+    rail,
+    scroller,
+    prevBtn,
+    nextBtn,
+    sliderTrack,
+    sliderThumb
+  });
+
+  // Simulate an external sibling width feedback loop where overflow="true" frees +80px
+  // and overflow="false" squeezes -80px across 20 consecutive ResizeObserver frames.
+  const history = [];
+  for (let frame = 0; frame < 20; frame += 1) {
+    scroller.clientWidth = rail.dataset.overflow === 'true' ? 420 : 340;
+    controller.sync();
+    history.push(rail.dataset.overflow);
+  }
+
+  // Must latch cleanly and stay completely stable ('true') for the remaining frames!
+  assert.equal(controller.isOverflowLatched(), true);
+  assert.deepEqual(new Set(history.slice(4)), new Set(['true']), `Must stop oscillating after latch, got: ${history.join(',')}`);
+
+  controller.destroy();
+});

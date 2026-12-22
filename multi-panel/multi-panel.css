@@ -260,7 +260,7 @@ body {
   cursor: pointer;
   font-size: 13px;
   color: #333;
-  transition: all 0.2s;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .panel-selector:hover {
@@ -1358,7 +1358,7 @@ body {
   border-radius: 8px;
   background: #fff;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .layout-option:hover {
@@ -2153,7 +2153,7 @@ body {
   color: #666;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .btn-secondary:hover {
@@ -7952,7 +7952,7 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 
 .history-filter-tab:hover {
@@ -8310,7 +8310,7 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 
 .history-action-btn .material-symbols-outlined {
@@ -8381,9 +8381,9 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
 .panel-selectors-viewport {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   flex: 1 1 0;
   min-width: 0;
-  gap: 3px;
   position: relative;
 }
 
@@ -8495,11 +8495,21 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
 
 @media (max-width: 1720px) {
   #toolbar .toolbar-main:has(#panel-selectors[data-dense="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) .btn-text,
-  #toolbar .toolbar-main:has(#panel-selectors-rail[data-overflow="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) .btn-text {
+  #toolbar .toolbar-main:has(#panel-selectors[data-compact-toolbar="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) .btn-text {
     display: none;
   }
   #toolbar .toolbar-main:has(#panel-selectors[data-dense="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn),
-  #toolbar .toolbar-main:has(#panel-selectors-rail[data-overflow="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) {
+  #toolbar .toolbar-main:has(#panel-selectors[data-compact-toolbar="true"]) .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) {
+    min-width: 35px;
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 1380px) {
+  #toolbar .toolbar-main .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) .btn-text {
+    display: none;
+  }
+  #toolbar .toolbar-main .toolbar-right .workspace-action:not(.workspace-add-btn):not(.workspace-history-btn) {
     min-width: 35px;
     padding-inline: 8px;
   }
@@ -8573,6 +8583,15 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   cursor: pointer;
   touch-action: none;
   user-select: none;
+}
+
+.panel-selectors-viewport .panel-selectors-slider {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: -6px;
+  width: auto;
+  height: 4px;
 }
 
 .panel-selectors-slider::before,
@@ -8784,7 +8803,7 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 
 .batch-tier-chip {
