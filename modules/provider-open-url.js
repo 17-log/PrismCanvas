@@ -188,7 +188,10 @@ export function isProviderCurrentUrl(providerId, rawUrl) {
       return url.pathname.startsWith('/chat/') && !url.searchParams.has('incognito');
     case 'gemini': {
       const geminiPath = stripGoogleAccountPathPrefix(url.pathname);
-      return geminiPath.startsWith('/app/') && geminiPath !== '/app/';
+      return (
+        (geminiPath.startsWith('/app/') && geminiPath !== '/app/') ||
+        /^\/gem\/[^/]+\/[a-z0-9_.-]+\/?$/i.test(geminiPath)
+      );
     }
     case 'grok':
       return (url.pathname.startsWith('/c/') || url.pathname.startsWith('/chat/')) && url.hash !== '#private';

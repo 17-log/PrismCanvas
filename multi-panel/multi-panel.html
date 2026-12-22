@@ -35,7 +35,7 @@
           <div class="app-brand-copy">
             <div class="app-title-row">
               <h1 class="app-title">PrismCanvas</h1>
-              <span id="app-version-pill" class="app-version-pill">v1.3.1</span>
+              <span id="app-version-pill" class="app-version-pill">v1.3.2</span>
             </div>
             <span class="app-subtitle" data-i18n="appBrandSubtitle">棱镜画坊 · AI STUDIO</span>
           </div>
@@ -78,7 +78,6 @@
                 <button type="button" class="batch-platform-chip" data-batch-provider="gemini" title="将已选窗口全部切换为 Google Gemini">全部切为 Gemini</button>
                 <button type="button" class="batch-platform-chip" data-batch-combo="split-gpt-gemini" title="将当前窗口对半分配为 ChatGPT + Gemini 组合">GPT + Gemini 对半</button>
               </div>
-              <div id="workspace-batch-extra-providers" class="batch-model-extra-grid"></div>
             </div>
             <div id="workspace-batch-gpt-tiers-section" class="batch-model-section" hidden>
               <div class="batch-model-section-title">ChatGPT 网页内模型档位（不刷新对话）</div>
@@ -1117,6 +1116,18 @@
           <button type="button" class="history-filter-tab" data-filter="with-refs" role="tab" aria-selected="false">含参考图</button>
           <button type="button" class="history-filter-tab" data-filter="starred" role="tab" aria-selected="false">★ 收藏</button>
         </div>
+        <div id="history-backup-bar" class="history-backup-bar">
+          <span id="history-backup-status" class="history-backup-status" data-autosync="off" title="历史记录同时保存在 IndexedDB 与扩展镜像存储中；也可关联本地自动备份文件，彻底无惧卸载或换目录更新">
+            <span class="history-backup-dot" aria-hidden="true"></span>
+            <span id="history-backup-status-text">双重存储防丢已开启</span>
+          </span>
+          <div class="history-backup-actions">
+            <button type="button" id="history-autosync-btn" class="history-backup-btn" title="关联一个电脑本地 .json 文件，之后每次生图都会自动同步保存到硬盘，即使移除重装插件也能一键恢复">自动备份</button>
+            <button type="button" id="history-export-btn" class="history-backup-btn" title="将全部历史记录（含参考图、附件、会话链接、提示词库与导演参数）导出为本地备份文件">导出</button>
+            <button type="button" id="history-import-btn" class="history-backup-btn is-accent" title="从本地备份 .json 文件增量恢复历史记录、提示词库与自定义参数">导入恢复</button>
+            <input type="file" id="history-import-file" accept=".json,application/json" hidden>
+          </div>
+        </div>
       </div>
 
       <div class="history-drawer-body">
@@ -1124,7 +1135,8 @@
         <div id="history-drawer-empty" class="history-drawer-empty" hidden>
           <svg class="history-empty-icon" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8L3.8 8.5"/><polyline points="3.8 4 3.8 8.5 8.3 8.5"/><polyline points="12 7.5 12 12 15.4 14"/></svg>
           <p class="history-empty-title">暂无历史创作批次</p>
-          <p class="history-empty-sub">每次发送生图（含多窗批量、A/B/C 方案并发、参考图角色锁定）都会自动保存在此；即使点击「新建对话」也可随时回溯改词或恢复原会话续聊。</p>
+          <p class="history-empty-sub">每次发送生图（含多窗批量、A/B/C 方案并发、参考图角色锁定）都会自动保存在此；如果之前导出过备份文件，可点击下方按钮一键找回。</p>
+          <button type="button" id="history-empty-import-btn" class="history-empty-import-btn">导入恢复历史备份 (.json)</button>
         </div>
       </div>
     </aside>

@@ -5,8 +5,12 @@
 // restore live multi-window sessions, or re-run in one click.
 
 const DB_NAME = 'PrismCanvasBatchHistoryDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'batches';
+const META_STORE_NAME = 'meta';
+const AUTO_BACKUP_META_KEY = 'autoBackupFileHandle';
+const LOCAL_MIRROR_KEY = 'PRISMCANVAS_HISTORY_MIRROR_V1';
+const CLOUD_INDEX_KEY = 'PRISMCANVAS_HISTORY_CLOUD_INDEX_V1';
 const MAX_BATCH_ENTRIES = 60;
 
 const ROLE_LABELS = {
@@ -30,6 +34,9 @@ function openHistoryDb() {
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
         store.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+        db.createObjectStore(META_STORE_NAME, { keyPath: 'key' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -111,12 +118,150 @@ function cloneDirectorState(state) {
   return clone;
 }
 
+function uint8ToBase64(input) {
+  if (!input) return '';
+  let bytes = null;
+  if (input instanceof Uint8Array) {
+    bytes = input;
+  } else if (input instanceof ArrayBuffer) {
+    bytes = new Uint8Array(input);
+  } else if (ArrayBuffer.isView(input)) {
+    bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  }
+  if (!bytes || bytes.byteLength === 0) return '';
+  const chunkSize = 0x4000;
+  let binary = '';
+  for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+    const slice = bytes.subarray(offset, offset + chunkSize);
+    binary += String.fromCharCode(...slice);
+  }
+  return typeof btoa === 'function' ? btoa(binary) : '';
+}
+
+function base64ToUint8(b64) {
+  if (typeof b64 !== 'string' || !b64 || typeof atob !== 'function') return null;
+  try {
+    const binary = atob(b64);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function serializeEntryForPortable(entry, { maxBinaryAttachmentBytes = 12 * 1024 * 1024, includeFullImages = true } = {}) {
+  if (!entry || typeof entry !== 'object') return null;
+  return {
+    id: String(entry.id || ''),
+    createdAt: Number(entry.createdAt) || Date.now(),
+    updatedAt: Number(entry.updatedAt) || Number(entry.createdAt) || Date.now(),
+    starred: Boolean(entry.starred),
+    rawText: String(entry.rawText || ''),
+    compiledText: String(entry.compiledText || ''),
+    variantPrompts: Array.isArray(entry.variantPrompts) && entry.variantPrompts.length ? [...entry.variantPrompts] : null,
+    directorState: cloneDirectorState(entry.directorState),
+    attachments: Array.isArray(entry.attachments)
+      ? entry.attachments.map((att) => {
+        if (!att) return null;
+        const rawBytes = att.bytes;
+        const byteLen = rawBytes?.byteLength || att.size || 0;
+        const bytesBase64 = rawBytes && byteLen <= maxBinaryAttachmentBytes
+          ? uint8ToBase64(rawBytes)
+          : (typeof att.bytesBase64 === 'string' && byteLen <= maxBinaryAttachmentBytes ? att.bytesBase64 : '');
+        return {
+          id: att.id || '',
+          kind: att.kind || 'image',
+          name: att.name || '',
+          type: att.type || 'image/png',
+          ext: att.ext || '',
+          size: att.size || 0,
+          role: att.role || '',
+          badge: att.badge || '',
+          badgeTone: att.badgeTone || '',
+          dataUrl: includeFullImages ? (att.dataUrl || '') : (att.thumbDataUrl || ''),
+          thumbDataUrl: att.thumbDataUrl || '',
+          ...(bytesBase64 ? { bytesBase64 } : {}),
+          ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : {})
+        };
+      }).filter(Boolean)
+      : [],
+    panels: Array.isArray(entry.panels)
+      ? entry.panels.map((p) => ({
+        panelId: p?.panelId || '',
+        providerId: p?.providerId || '',
+        instanceNumber: Number(p?.instanceNumber) || 1,
+        label: p?.label || p?.providerId || '',
+        chatgptEntryMode: p?.chatgptEntryMode || 'images',
+        panelPrompt: p?.panelPrompt || '',
+        state: p?.state || 'submitted',
+        conversationUrl: p?.conversationUrl || '',
+        outputThumb: p?.outputThumb || ''
+      }))
+      : []
+  };
+}
+
+function deserializeEntryFromPortable(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.id) return null;
+  return {
+    id: String(raw.id),
+    createdAt: Number(raw.createdAt) || Date.now(),
+    updatedAt: Number(raw.updatedAt) || Number(raw.createdAt) || Date.now(),
+    starred: Boolean(raw.starred),
+    rawText: String(raw.rawText || ''),
+    compiledText: String(raw.compiledText || ''),
+    variantPrompts: Array.isArray(raw.variantPrompts) && raw.variantPrompts.length ? [...raw.variantPrompts] : null,
+    directorState: cloneDirectorState(raw.directorState),
+    attachments: Array.isArray(raw.attachments)
+      ? raw.attachments.map((att, idx) => {
+        if (!att || typeof att !== 'object') return null;
+        const decodedBytes = att.bytes instanceof Uint8Array
+          ? att.bytes
+          : (typeof att.bytesBase64 === 'string' && att.bytesBase64 ? base64ToUint8(att.bytesBase64) : null);
+        return {
+          id: att.id || `att-${Date.now()}-${idx}`,
+          kind: att.kind || 'image',
+          name: att.name || `reference-${idx + 1}.png`,
+          type: att.type || 'image/png',
+          ext: att.ext || '.png',
+          size: Number(att.size) || decodedBytes?.byteLength || 0,
+          role: att.role || '',
+          badge: att.badge || '',
+          badgeTone: att.badgeTone || '',
+          dataUrl: typeof att.dataUrl === 'string' ? att.dataUrl : '',
+          thumbDataUrl: typeof att.thumbDataUrl === 'string' ? att.thumbDataUrl : '',
+          ...(decodedBytes ? { bytes: decodedBytes } : {}),
+          ...(typeof att.textContent === 'string' ? { textContent: att.textContent, isPlainText: true } : {})
+        };
+      }).filter(Boolean)
+      : [],
+    panels: Array.isArray(raw.panels)
+      ? raw.panels.map((p) => ({
+        panelId: p?.panelId || '',
+        providerId: p?.providerId || '',
+        instanceNumber: Number(p?.instanceNumber) || 1,
+        label: p?.label || p?.providerId || '',
+        chatgptEntryMode: p?.chatgptEntryMode || 'images',
+        panelPrompt: p?.panelPrompt || '',
+        state: p?.state || 'submitted',
+        conversationUrl: p?.conversationUrl || '',
+        outputThumb: p?.outputThumb || ''
+      }))
+      : []
+  };
+}
+
 export function createStudioBatchHistoryController({
   onLoadToComposer,
   onRestoreSessions,
   onResendBatch,
   onRestoreSinglePanelSession,
   onOpenExternalUrl,
+  collectExtraBackupData,
+  restoreExtraBackupData,
   showToast
 } = {}) {
   let dbPromise = null;
@@ -125,6 +270,10 @@ export function createStudioBatchHistoryController({
   let activeFilter = 'all'; // 'all' | 'starred' | 'with-refs' | 'with-sessions'
   let searchQuery = '';
   let latestBatchId = null;
+  let mirrorSyncTimer = null;
+  let autoBackupWriteTimer = null;
+  let autoBackupHandle = null;
+  let autoBackupState = 'off'; // 'off' | 'active' | 'prompt'
 
   function getDb() {
     if (!dbPromise) {
@@ -551,6 +700,7 @@ export function createStudioBatchHistoryController({
     target.starred = !target.starred;
     target.updatedAt = Date.now();
     await writeEntryToStore(target);
+    schedulePersistenceSync();
     renderDrawerList();
   }
 
@@ -561,6 +711,7 @@ export function createStudioBatchHistoryController({
       latestBatchId = cachedList[0]?.id || null;
     }
     updateCountBadges();
+    schedulePersistenceSync();
     renderDrawerList();
   }
 
@@ -573,6 +724,7 @@ export function createStudioBatchHistoryController({
     cachedList = keep;
     latestBatchId = cachedList[0]?.id || null;
     updateCountBadges();
+    schedulePersistenceSync();
     renderDrawerList();
     showToast?.(keep.length > 0 ? `已清理未收藏历史（保留 ${keep.length} 条收藏记录）` : '已清空历史记录');
   }
@@ -642,6 +794,7 @@ export function createStudioBatchHistoryController({
     await writeEntryToStore(entry);
     await pruneOverflowEntries();
     updateCountBadges();
+    schedulePersistenceSync();
     if (isOpen()) renderDrawerList();
     return entry.id;
   }
@@ -676,7 +829,371 @@ export function createStudioBatchHistoryController({
     if (!changed) return;
     entry.updatedAt = Date.now();
     await writeEntryToStore(entry);
+    schedulePersistenceSync();
     if (isOpen()) renderDrawerList();
+  }
+
+  async function readMetaValue(key) {
+    const db = await getDb();
+    if (!db || !db.objectStoreNames.contains(META_STORE_NAME)) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(META_STORE_NAME, 'readonly');
+        const req = tx.objectStore(META_STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result?.value ?? null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function writeMetaValue(key, value) {
+    const db = await getDb();
+    if (!db || !db.objectStoreNames.contains(META_STORE_NAME)) return;
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(META_STORE_NAME, 'readwrite');
+        tx.objectStore(META_STORE_NAME).put({ key, value, updatedAt: Date.now() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  function updateAutoBackupStatusUi() {
+    const wrap = document.getElementById('history-backup-status');
+    const txt = document.getElementById('history-backup-status-text');
+    const btn = document.getElementById('history-autosync-btn');
+    if (!wrap || !txt) return;
+    const fileName = autoBackupHandle?.name || '';
+    wrap.dataset.autosync = autoBackupState;
+    if (autoBackupState === 'active' && fileName) {
+      txt.textContent = `自动备份中：${fileName}`;
+      if (btn) btn.textContent = '更换备份文件';
+    } else if (autoBackupState === 'prompt' && fileName) {
+      txt.textContent = `点击恢复自动备份：${fileName}`;
+      if (btn) btn.textContent = '继续自动备份';
+    } else {
+      txt.textContent = '双重存储防丢已开启';
+      if (btn) btn.textContent = '自动备份';
+    }
+  }
+
+  async function syncBrowserMirrorsNow() {
+    if (mirrorSyncTimer) {
+      clearTimeout(mirrorSyncTimer);
+      mirrorSyncTimer = null;
+    }
+    const chromeStorage = globalThis.chrome?.storage;
+    if (!chromeStorage) return;
+
+    // 1) Full/compact mirror in chrome.storage.local (protected by unlimitedStorage)
+    if (chromeStorage.local) {
+      try {
+        const portable = cachedList
+          .slice(0, MAX_BATCH_ENTRIES)
+          .map((item) => serializeEntryForPortable(item, { maxBinaryAttachmentBytes: 3 * 1024 * 1024, includeFullImages: true }))
+          .filter(Boolean);
+        await chromeStorage.local.set({
+          [LOCAL_MIRROR_KEY]: {
+            version: 1,
+            updatedAt: Date.now(),
+            batches: portable
+          }
+        });
+      } catch {
+        // Fallback to thumbnail-only local mirror if huge binary hit any platform edge limit
+        try {
+          const lightPortable = cachedList
+            .slice(0, 40)
+            .map((item) => serializeEntryForPortable(item, { maxBinaryAttachmentBytes: 0, includeFullImages: false }))
+            .filter(Boolean);
+          await chromeStorage.local.set({
+            [LOCAL_MIRROR_KEY]: {
+              version: 1,
+              updatedAt: Date.now(),
+              batches: lightPortable
+            }
+          });
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+
+    // 2) Lightweight cloud session/prompt index in chrome.storage.sync (< 7KB quota-safe)
+    if (chromeStorage.sync) {
+      try {
+        const cloudItems = [];
+        const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+        for (const item of cachedList.slice(0, 12)) {
+          const compact = {
+            id: item.id,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+            starred: Boolean(item.starred),
+            rawText: String(item.rawText || '').slice(0, 260),
+            compiledText: String(item.compiledText || '').slice(0, 260),
+            directorState: item.directorState ? { labels: (item.directorState.labels || []).slice(0, 6) } : null,
+            panels: (item.panels || []).slice(0, 6).map((p) => ({
+              panelId: p.panelId || '',
+              providerId: p.providerId || '',
+              instanceNumber: p.instanceNumber || 1,
+              label: p.label || '',
+              chatgptEntryMode: p.chatgptEntryMode || 'images',
+              conversationUrl: p.conversationUrl || ''
+            }))
+          };
+          cloudItems.push(compact);
+          const candidateJson = JSON.stringify({ version: 1, batches: cloudItems });
+          const byteSize = encoder ? encoder.encode(candidateJson).length : candidateJson.length * 2;
+          if (byteSize > 7000) {
+            cloudItems.pop();
+            break;
+          }
+        }
+        await chromeStorage.sync.set({
+          [CLOUD_INDEX_KEY]: {
+            version: 1,
+            updatedAt: Date.now(),
+            batches: cloudItems
+          }
+        });
+      } catch {
+        // Ignore cloud sync quota/offline errors
+      }
+    }
+  }
+
+  async function buildBackupPayload() {
+    let extra = null;
+    try {
+      extra = (await collectExtraBackupData?.()) || null;
+    } catch {
+      extra = null;
+    }
+    return {
+      schema: 'prismcanvas-studio-backup',
+      version: 1,
+      exportedAt: Date.now(),
+      batches: cachedList.map((item) => serializeEntryForPortable(item)).filter(Boolean),
+      ...(extra ? { extra } : {})
+    };
+  }
+
+  async function writeAutoBackupFileNow() {
+    if (autoBackupWriteTimer) {
+      clearTimeout(autoBackupWriteTimer);
+      autoBackupWriteTimer = null;
+    }
+    if (!autoBackupHandle || typeof autoBackupHandle.createWritable !== 'function') return false;
+    try {
+      if (typeof autoBackupHandle.queryPermission === 'function') {
+        const perm = await autoBackupHandle.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          autoBackupState = 'prompt';
+          updateAutoBackupStatusUi();
+          return false;
+        }
+      }
+      const payload = await buildBackupPayload();
+      const writable = await autoBackupHandle.createWritable();
+      await writable.write(JSON.stringify(payload, null, 2));
+      await writable.close();
+      autoBackupState = 'active';
+      updateAutoBackupStatusUi();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function schedulePersistenceSync({ mirrorOnly = false } = {}) {
+    if (mirrorSyncTimer) clearTimeout(mirrorSyncTimer);
+    mirrorSyncTimer = setTimeout(() => {
+      void syncBrowserMirrorsNow();
+    }, 180);
+
+    if (!mirrorOnly && autoBackupHandle) {
+      if (autoBackupWriteTimer) clearTimeout(autoBackupWriteTimer);
+      autoBackupWriteTimer = setTimeout(() => {
+        void writeAutoBackupFileNow();
+      }, 480);
+    }
+  }
+
+  async function bindAutoBackupFile() {
+    if (autoBackupHandle && autoBackupState === 'prompt' && typeof autoBackupHandle.requestPermission === 'function') {
+      try {
+        const perm = await autoBackupHandle.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          autoBackupState = 'active';
+          updateAutoBackupStatusUi();
+          await writeAutoBackupFileNow();
+          showToast?.(`已恢复本地自动备份：${autoBackupHandle.name}`);
+          return true;
+        }
+      } catch {
+        // Fall through to picker
+      }
+    }
+    if (typeof window === 'undefined' || typeof window.showSaveFilePicker !== 'function') {
+      await exportBackupToFile();
+      return false;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: 'PrismCanvas-历史自动备份.json',
+        types: [
+          {
+            description: 'PrismCanvas 历史与配置备份 (.json)',
+            accept: { 'application/json': ['.json'] }
+          }
+        ]
+      });
+      autoBackupHandle = handle;
+      autoBackupState = 'active';
+      await writeMetaValue(AUTO_BACKUP_META_KEY, handle);
+      updateAutoBackupStatusUi();
+      await writeAutoBackupFileNow();
+      showToast?.(`已开启本地自动备份：${handle.name}`);
+      return true;
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        showToast?.('关联自动备份文件失败，已为您切换为普通导出');
+        await exportBackupToFile();
+      }
+      return false;
+    }
+  }
+
+  async function exportBackupToFile() {
+    const payload = await buildBackupPayload();
+    const jsonText = JSON.stringify(payload, null, 2);
+    const d = new Date();
+    const dateTag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const filename = `PrismCanvas-Backup-${dateTag}.json`;
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast?.(`已导出 ${payload.batches.length} 批历史记录与工作台配置`);
+    return payload;
+  }
+
+  async function importBackupPayload(payload, { silentToast = false } = {}) {
+    const rawBatches = Array.isArray(payload)
+      ? payload
+      : (Array.isArray(payload?.batches) ? payload.batches : null);
+    if (!rawBatches) {
+      throw new Error('备份文件格式无效：未找到历史批次数据');
+    }
+
+    const byId = new Map(cachedList.map((item) => [item.id, item]));
+    let newlyAdded = 0;
+    let mergedUpdated = 0;
+
+    for (const raw of rawBatches) {
+      const incoming = deserializeEntryFromPortable(raw);
+      if (!incoming) continue;
+      const existing = byId.get(incoming.id);
+      if (!existing) {
+        byId.set(incoming.id, incoming);
+        await writeEntryToStore(incoming);
+        newlyAdded += 1;
+      } else {
+        const merged = {
+          ...existing,
+          ...incoming,
+          starred: Boolean(existing.starred || incoming.starred),
+          updatedAt: Math.max(existing.updatedAt || 0, incoming.updatedAt || 0),
+          attachments: (existing.attachments?.length >= incoming.attachments?.length &&
+            existing.attachments?.some((a) => a.dataUrl || a.bytes))
+            ? existing.attachments
+            : incoming.attachments,
+          panels: (incoming.panels?.length ? incoming.panels : existing.panels || []).map((incP, idx) => {
+            const exP = (existing.panels || []).find((p) => p.panelId === incP.panelId) || existing.panels?.[idx];
+            return {
+              ...exP,
+              ...incP,
+              conversationUrl: incP.conversationUrl || exP?.conversationUrl || '',
+              outputThumb: incP.outputThumb || exP?.outputThumb || ''
+            };
+          })
+        };
+        byId.set(merged.id, merged);
+        await writeEntryToStore(merged);
+        mergedUpdated += 1;
+      }
+    }
+
+    cachedList = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    await pruneOverflowEntries();
+    latestBatchId = cachedList[0]?.id || null;
+    updateCountBadges();
+    if (isOpen()) renderDrawerList();
+
+    let extraSummary = '';
+    if (payload && typeof payload === 'object' && payload.extra && typeof restoreExtraBackupData === 'function') {
+      try {
+        extraSummary = (await restoreExtraBackupData(payload.extra)) || '';
+      } catch {
+        extraSummary = '';
+      }
+    }
+
+    await syncBrowserMirrorsNow();
+    if (autoBackupHandle && autoBackupState === 'active') {
+      void writeAutoBackupFileNow();
+    }
+
+    if (!silentToast) {
+      const msg = newlyAdded > 0
+        ? `已成功导入恢复 ${newlyAdded} 批历史记录${mergedUpdated > 0 ? `（更新 ${mergedUpdated} 批）` : ''}${extraSummary ? `，${extraSummary}` : ''}`
+        : `已同步核对 ${mergedUpdated} 批历史记录${extraSummary ? `，${extraSummary}` : ''}`;
+      showToast?.(msg);
+    }
+
+    return { total: cachedList.length, newlyAdded, mergedUpdated };
+  }
+
+  async function importBackupFromText(jsonText, options = {}) {
+    const parsed = JSON.parse(String(jsonText || '').trim());
+    return importBackupPayload(parsed, options);
+  }
+
+  async function trySelfHealFromBrowserMirrors() {
+    const chromeStorage = globalThis.chrome?.storage;
+    if (!chromeStorage) return false;
+    try {
+      if (chromeStorage.local) {
+        const localRes = await chromeStorage.local.get(LOCAL_MIRROR_KEY);
+        const mirrorBatches = localRes?.[LOCAL_MIRROR_KEY]?.batches;
+        if (Array.isArray(mirrorBatches) && mirrorBatches.length > 0) {
+          await importBackupPayload({ batches: mirrorBatches }, { silentToast: true });
+          return true;
+        }
+      }
+      if (chromeStorage.sync) {
+        const syncRes = await chromeStorage.sync.get(CLOUD_INDEX_KEY);
+        const cloudBatches = syncRes?.[CLOUD_INDEX_KEY]?.batches;
+        if (Array.isArray(cloudBatches) && cloudBatches.length > 0) {
+          await importBackupPayload({ batches: cloudBatches }, { silentToast: true });
+          return true;
+        }
+      }
+    } catch {
+      // Ignore self-heal errors
+    }
+    return false;
   }
 
   function open() {
@@ -701,8 +1218,26 @@ export function createStudioBatchHistoryController({
 
   async function init() {
     cachedList = await readAllFromStore();
+    if (cachedList.length === 0) {
+      await trySelfHealFromBrowserMirrors();
+    } else {
+      schedulePersistenceSync({ mirrorOnly: true });
+    }
     latestBatchId = cachedList[0]?.id || null;
     updateCountBadges();
+
+    // Restore saved FileSystemFileHandle status if previously configured
+    const savedHandle = await readMetaValue(AUTO_BACKUP_META_KEY);
+    if (savedHandle && typeof savedHandle.queryPermission === 'function') {
+      autoBackupHandle = savedHandle;
+      try {
+        const perm = await savedHandle.queryPermission({ mode: 'readwrite' });
+        autoBackupState = perm === 'granted' ? 'active' : 'prompt';
+      } catch {
+        autoBackupState = 'prompt';
+      }
+    }
+    updateAutoBackupStatusUi();
 
     const modal = getModalEl();
     if (!modal) return;
@@ -711,6 +1246,32 @@ export function createStudioBatchHistoryController({
     modal.querySelector('.history-drawer-backdrop')?.addEventListener('click', close);
     document.getElementById('history-clear-btn')?.addEventListener('click', () => {
       void clearUnstarredHistory();
+    });
+    document.getElementById('history-autosync-btn')?.addEventListener('click', () => {
+      void bindAutoBackupFile();
+    });
+    document.getElementById('history-export-btn')?.addEventListener('click', () => {
+      void exportBackupToFile();
+    });
+    const importFileInput = document.getElementById('history-import-file');
+    const triggerImportDialog = () => {
+      if (!importFileInput) return;
+      importFileInput.value = '';
+      importFileInput.click();
+    };
+    document.getElementById('history-import-btn')?.addEventListener('click', triggerImportDialog);
+    document.getElementById('history-empty-import-btn')?.addEventListener('click', triggerImportDialog);
+    importFileInput?.addEventListener('change', async () => {
+      const file = importFileInput.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        await importBackupFromText(text);
+      } catch (err) {
+        showToast?.(`导入备份失败：${err?.message || '文件格式不正确'}`);
+      } finally {
+        importFileInput.value = '';
+      }
     });
 
     const searchInput = document.getElementById('history-search-input');
@@ -751,6 +1312,11 @@ export function createStudioBatchHistoryController({
     getLatestBatchId: () => latestBatchId,
     getEntries: () => [...cachedList],
     recordBatchStart,
-    updateBatchPanelSession
+    updateBatchPanelSession,
+    buildBackupPayload,
+    exportBackupToFile,
+    importBackupPayload,
+    importBackupFromText,
+    flushMirrors: syncBrowserMirrorsNow
   };
 }

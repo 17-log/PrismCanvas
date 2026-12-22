@@ -19,8 +19,29 @@
   window.__PRISMCANVAS_GEMINI_MAIN_COMPAT__ = true;
 
   const BRIDGE_EVENT = '__prismcanvas_gemini_main_bridge__';
+  const LOCATION_CHANGE_EVENT = '__prismcanvas_location_change__';
   const BRIDGE_REQ_ATTR = 'data-prismcanvas-gemini-bridge-req';
   const BRIDGE_RES_ATTR = 'data-prismcanvas-gemini-bridge-res';
+
+  // Forward MAIN-world Angular router pushState/replaceState transitions to the isolated content script in 0ms
+  for (const methodName of ['pushState', 'replaceState']) {
+    const original = window.history?.[methodName];
+    if (typeof original === 'function') {
+      try {
+        window.history[methodName] = function (...args) {
+          const res = original.apply(this, args);
+          try {
+            window.dispatchEvent(new window.CustomEvent(LOCATION_CHANGE_EVENT));
+          } catch {
+            // Ignore event dispatch errors
+          }
+          return res;
+        };
+      } catch {
+        // Ignore read-only history properties
+      }
+    }
+  }
 
   const GEMINI_EXCLUDED_ANCESTOR =
     'user-query, model-response, nav, aside, header, mat-sidenav, bard-sidenav, side-navigation, [inert]';

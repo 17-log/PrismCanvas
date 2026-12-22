@@ -62,7 +62,7 @@
   };
   const CONVERSATION_PATHS = {
     chatgpt: /^\/(?:(?:(?:g\/[^/]+|work|images)\/)?c\/[^/]+|images\/(?!create\/?$)[a-z0-9_-]{6,})\/?$/i,
-    gemini: /^(?:\/u\/\d+)?\/app\/[^/]+\/?$/
+    gemini: /^(?:\/u\/\d+)?\/(?:app\/[^/]+|gem\/[^/]+\/[^/]+)\/?$/
   };
 
   let controller = null;
@@ -294,9 +294,11 @@
     return latestPrompt;
   }
 
-  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry) {
+  function createController(provider, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry, onAutoSnapshot) {
     const actions = new Map();
+    const autoSnapshottedImages = new WeakSet();
     const missingImageTurns = new Map(); // turnEl -> { firstSeenAt, bar, openBtn }
+    let autoSnapshotTimer = null;
     let zoomLabel = '放大看图';
     let openLabel = 'Open original chat';
     let expandLabel = provider === 'chatgpt' ? '大屏改图' : '大屏查看';
@@ -539,6 +541,27 @@
         entry.openBtn.hidden = !canOpen;
         if (entry.openBtn.textContent !== openLabel) {
           entry.openBtn.textContent = openLabel;
+        }
+
+        if (typeof onAutoSnapshot === 'function' && !autoSnapshottedImages.has(image)) {
+          autoSnapshottedImages.add(image);
+          if (autoSnapshotTimer) window.clearTimeout(autoSnapshotTimer);
+          const latestImage = image;
+          autoSnapshotTimer = window.setTimeout(async () => {
+            autoSnapshotTimer = null;
+            if (!isStillValidMountedImage(latestImage)) return;
+            try {
+              const payload = await extractImagePayload(latestImage);
+              if (payload) {
+                onAutoSnapshot({
+                  url: window.location.href,
+                  payload
+                });
+              }
+            } catch {
+              // Best-effort real-time history output snapshot
+            }
+          }, 420);
         }
       }
 
@@ -789,7 +812,7 @@
   // This interface is used exclusively after the main content script has checked the
   // panel message origin and confirmed this is the top-level extension's own frame.
   window.PrismCanvasStudioPreview = Object.freeze({
-    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry) {
+    enable(provider, labels, onOpen, onContinue, onUseAsRef, onExpand, onZoom, onRegenerate, onForceImagesRetry, onAutoSnapshot) {
       if (!Object.hasOwn(PROVIDER_IMAGES, provider)) {
         return;
       }
@@ -802,7 +825,8 @@
         onExpand,
         onZoom,
         onRegenerate,
-        onForceImagesRetry
+        onForceImagesRetry,
+        onAutoSnapshot
       );
       controller(labels);
     },

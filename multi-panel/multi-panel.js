@@ -919,7 +919,7 @@ async function setPanelChatgptEntryMode(panel, nextMode, { reload = true } = {})
     }
     await Promise.race([
       snapshotPanelOutputsToHistory([panel]),
-      new Promise((resolve) => setTimeout(resolve, 180))
+      new Promise((resolve) => setTimeout(resolve, 1200))
     ]);
     forgetWorkspaceConversation(panel);
     if (!isPanelPendingCleanupBlocked(panel)) {
@@ -1294,7 +1294,7 @@ function getSupportedConversationUrl(providerId, rawUrl) {
     return url.href;
   }
   if (providerId === 'gemini' &&
-      /^\/app\/[a-z0-9-]+\/?$/i.test(stripGoogleAccountPathPrefix(url.pathname))) {
+      /^(?:\/app\/(?!$)[a-z0-9_.-]+|\/gem\/[^/]+\/[a-z0-9_.-]+)\/?$/i.test(stripGoogleAccountPathPrefix(url.pathname))) {
     return url.href;
   }
   return null;
@@ -1376,7 +1376,7 @@ function bindPanelHeaderActions(panelId) {
     }
     await Promise.race([
       snapshotPanelOutputsToHistory([panel]),
-      new Promise((resolve) => setTimeout(resolve, 180))
+      new Promise((resolve) => setTimeout(resolve, 1200))
     ]);
     startFreshChatForPanel(panel);
     focusUnifiedInput({ force: true });
@@ -1935,6 +1935,7 @@ function handleProviderStatusMessage(event) {
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF' ||
+    data.type === 'PRISMCANVAS_IMAGE_STUDIO_AUTO_SNAPSHOT' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT' ||
     data.type === 'PRISMCANVAS_INPAGE_MODEL_RESULT' ||
     data.type === WORKSPACE_MODE_STATE;
@@ -2009,7 +2010,45 @@ function handleProviderStatusMessage(event) {
       void handleUseGeneratedImageAsReference(panel, data.payload);
       break;
     }
+    case 'PRISMCANVAS_IMAGE_STUDIO_AUTO_SNAPSHOT': {
+      void (async () => {
+        const snapConvUrl = !isTemporaryChatModeEnabled
+          ? getWorkspaceConversationUrl(panel.providerId, data.url)
+          : null;
+        if (snapConvUrl && !panel.freshChatReset && !panel.freshChatFailure) {
+          panel.currentUrl = snapConvUrl;
+          if (panel.savedConversationUrl !== snapConvUrl) {
+            panel.savedConversationUrl = snapConvUrl;
+            scheduleWorkspaceSave();
+          }
+          updateWorkspaceOpenLabel(panel);
+        }
+        const resolved = data.payload ? await resolveGeneratedImageDataUrl(data.payload) : null;
+        const effectiveConvUrl = snapConvUrl || panel.currentUrl || panel.savedConversationUrl ||
+          (!isTemporaryChatModeEnabled ? getWorkspaceConversationUrl(panel.providerId, resolved?.conversationUrl) : null) || '';
+        if (effectiveConvUrl || resolved?.dataUrl) {
+          await workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+            conversationUrl: effectiveConvUrl,
+            outputDataUrl: resolved?.dataUrl || ''
+          });
+        }
+      })();
+      break;
+    }
     case 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT': {
+      if (!isTemporaryChatModeEnabled && data.url && !panel.freshChatReset && !panel.freshChatFailure) {
+        const liveConvUrl = getWorkspaceConversationUrl(panel.providerId, data.url);
+        if (liveConvUrl) {
+          panel.currentUrl = liveConvUrl;
+          if (panel.savedConversationUrl !== liveConvUrl) {
+            panel.savedConversationUrl = liveConvUrl;
+            scheduleWorkspaceSave();
+          }
+          void workspaceBatchHistory?.updateBatchPanelSession(panel.lastHistoryBatchId, panel.id, {
+            conversationUrl: liveConvUrl
+          });
+        }
+      }
       const waiter = data.requestId ? pendingImageCollectWaiters.get(data.requestId) : null;
       if (waiter) {
         clearTimeout(waiter.timer);
@@ -2608,6 +2647,12 @@ function getWorkspaceConversationUrl(providerId, rawUrl) {
     if (providerId === 'chatgpt' && /^\/codex\//i.test(url.pathname)) {
       return null;
     }
+    if (providerId === 'gemini' && !/^\/u\/\d+\//.test(url.pathname)) {
+      const authUser = url.searchParams.get('authuser');
+      if (authUser !== null && /^\d+$/.test(authUser)) {
+        return `${url.origin}/u/${authUser}${url.pathname}`;
+      }
+    }
     return `${url.origin}${url.pathname}`;
   }
   if (isGoogleProvider(providerId) || isCustomWebProvider(providerId) || !isProviderCurrentUrl(providerId, rawUrl)) return null;
@@ -3055,7 +3100,7 @@ async function addPanel(providerId, {
 
   panelGrid.appendChild(panelEl);
   if (saveConfig) panelEl.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  if (saveConfig && !cookieSyncBlocked && WORKSPACE_WEB_PROVIDERS.includes(providerId)) beginWorkspaceFreshChat(panel);
+  if (saveConfig && !restoredConversation && !cookieSyncBlocked && WORKSPACE_WEB_PROVIDERS.includes(providerId)) beginWorkspaceFreshChat(panel);
   panelFitObserver?.observe(iframe.parentElement);
   bindPanelHeaderActions(panelId);
   updateWorkspaceOpenLabel(panel);
@@ -5775,7 +5820,7 @@ async function newChatAllProviders() {
   });
   await Promise.race([
     snapshotPanelOutputsToHistory(panels),
-    new Promise((resolve) => setTimeout(resolve, 180))
+    new Promise((resolve) => setTimeout(resolve, 1200))
   ]);
   clearSharedDraft();
 
@@ -10283,6 +10328,56 @@ function initVisualStudioTools() {
       } else {
         window.open(url, '_blank', 'noopener');
       }
+    },
+    collectExtraBackupData: async () => {
+      const prompts = await getAllPrompts().catch(() => []);
+      return {
+        prompts,
+        optimizerSettings: {
+          ...workspaceOptimizerSettings,
+          customDirectorOptions: getRuntimeCustomDirectorOptions()
+        }
+      };
+    },
+    restoreExtraBackupData: async (extra) => {
+      if (!extra || typeof extra !== 'object') return '';
+      const notes = [];
+      if (Array.isArray(extra.prompts) && extra.prompts.length > 0) {
+        const res = await importDefaultLibrary({ prompts: extra.prompts }).catch(() => null);
+        if (res?.imported > 0) {
+          notes.push(`恢复 ${res.imported} 条提示词模板`);
+        }
+      }
+      if (extra.optimizerSettings && typeof extra.optimizerSettings === 'object') {
+        const incomingOpts = normalizeCustomDirectorOptions(extra.optimizerSettings.customDirectorOptions || []);
+        const existingOpts = getRuntimeCustomDirectorOptions();
+        const mergedMap = new Map(existingOpts.map((item) => [item.id, item]));
+        let addedChips = 0;
+        for (const item of incomingOpts) {
+          if (!mergedMap.has(item.id)) {
+            mergedMap.set(item.id, item);
+            addedChips += 1;
+          }
+        }
+        const mergedCustom = [...mergedMap.values()];
+        workspaceOptimizerSettings = await saveOptimizerSettings({
+          ...workspaceOptimizerSettings,
+          ...(extra.optimizerSettings.endpoint ? { endpoint: extra.optimizerSettings.endpoint } : {}),
+          ...(extra.optimizerSettings.model ? { model: extra.optimizerSettings.model } : {}),
+          ...(!workspaceOptimizerSettings.apiKey && extra.optimizerSettings.apiKey
+            ? { apiKey: extra.optimizerSettings.apiKey }
+            : {}),
+          customDirectorOptions: mergedCustom
+        });
+        setRuntimeCustomDirectorOptions(mergedCustom);
+        renderDirectorBar();
+        syncOptimizerEngineBadge();
+        syncTabAutocompleteToggleUi();
+        if (addedChips > 0) {
+          notes.push(`恢复 ${addedChips} 个自定义导演参数`);
+        }
+      }
+      return notes.join('、');
     }
   });
   void workspaceBatchHistory.init();
@@ -10509,8 +10604,13 @@ async function restoreAllHistorySessions(entry) {
     });
     if (restored) restoredCount += 1;
   }
+  const missingSlots = entry.panels.length - sessionSlots.length;
   loadHistoryBatchIntoComposer(entry, { silentToast: true });
-  showToast(`已恢复 ${restoredCount} 个窗口的历史会话，并载入当时的提示词与参考图`);
+  if (missingSlots > 0) {
+    showToast(`已恢复 ${restoredCount} 个已记录会话（另有 ${missingSlots} 个旧窗口当时未保存会话链接，已载入提示词与参考图可直接发送）`);
+  } else {
+    showToast(`已恢复 ${restoredCount} 个窗口的历史会话，并载入当时的提示词与参考图`);
+  }
 }
 
 function resendHistoryBatch(entry) {

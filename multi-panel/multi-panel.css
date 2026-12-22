@@ -8898,6 +8898,114 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   width: 100%;
 }
 
+/* ===== V1.3.2 HISTORY ANTI-LOSS BACKUP & AUTO-SYNC BAR ===== */
+.history-backup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-top: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--workspace-border);
+  background: color-mix(in srgb, var(--workspace-chip) 70%, var(--workspace-card));
+}
+
+.history-backup-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--workspace-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-backup-dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0ea5e9;
+}
+
+.history-backup-status[data-autosync="active"] {
+  color: var(--workspace-text);
+}
+
+.history-backup-status[data-autosync="active"] .history-backup-dot {
+  background: #10b981;
+}
+
+.history-backup-status[data-autosync="prompt"] .history-backup-dot {
+  background: #f59e0b;
+}
+
+.history-backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.history-backup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--workspace-border);
+  background: var(--workspace-card);
+  color: var(--workspace-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.history-backup-btn:hover {
+  border-color: var(--workspace-primary);
+  color: var(--workspace-primary);
+  background: color-mix(in srgb, var(--workspace-primary) 10%, var(--workspace-card));
+}
+
+.history-backup-btn.is-accent {
+  border-color: color-mix(in srgb, var(--workspace-primary) 42%, var(--workspace-border));
+  background: color-mix(in srgb, var(--workspace-primary) 10%, var(--workspace-card));
+  color: var(--workspace-primary);
+}
+
+.history-backup-btn.is-accent:hover {
+  border-color: var(--workspace-primary);
+  background: color-mix(in srgb, var(--workspace-primary) 18%, var(--workspace-card));
+}
+
+.history-empty-import-btn {
+  margin-top: 10px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--workspace-primary) 48%, var(--workspace-border));
+  background: color-mix(in srgb, var(--workspace-primary) 11%, var(--workspace-card));
+  color: var(--workspace-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.history-empty-import-btn:hover {
+  border-color: var(--workspace-primary);
+  background: color-mix(in srgb, var(--workspace-primary) 20%, var(--workspace-card));
+}
+
 .composer-more-ai-row .workspace-tab-toggle {
   flex: 1 1 auto;
   justify-content: flex-start;

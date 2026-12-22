@@ -23,6 +23,7 @@
   const PRISMCANVAS_IMAGE_STUDIO_CONTINUE = 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE';
   const PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF = 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF';
   const PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY = 'PRISMCANVAS_IMAGE_STUDIO_FORCE_IMAGES_RETRY';
+  const PRISMCANVAS_IMAGE_STUDIO_AUTO_SNAPSHOT = 'PRISMCANVAS_IMAGE_STUDIO_AUTO_SNAPSHOT';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT';
   const PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES = 'PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES';
@@ -1093,7 +1094,10 @@
     wrapHistoryMethod('replaceState');
     window.addEventListener('popstate', reportIfChanged);
     window.addEventListener('hashchange', reportIfChanged);
+    window.addEventListener('__prismcanvas_location_change__', reportIfChanged);
     window.navigation?.addEventListener('currententrychange', reportIfChanged);
+    // Polling fallback catches MAIN-world SPA history mutations even when Navigation API omits subframe events
+    setInterval(reportIfChanged, 1000);
     reportIfChanged();
   }
 
@@ -9070,7 +9074,7 @@
       return null;
     }
     if (provider === 'gemini') {
-      return /^\/(?:u\/\d+\/)?app\/[a-z0-9-]+\/?$/i.test(parsed.pathname)
+      return /^\/(?:u\/\d+\/)?(?:app\/(?!$)[a-z0-9_.-]+|gem\/[^/]+\/[a-z0-9_.-]+)\/?$/i.test(parsed.pathname)
         ? parsed.pathname.replace(/\/$/, '')
         : null;
     }
@@ -9747,6 +9751,15 @@
             provider,
             payload
           });
+        }, (snapshot) => {
+          postProviderLocation(provider);
+          postToMultiPanelHost({
+            type: PRISMCANVAS_IMAGE_STUDIO_AUTO_SNAPSHOT,
+            context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+            provider,
+            url: snapshot?.url || location.href,
+            payload: snapshot?.payload || null
+          });
         });
       }
       return;
@@ -9904,7 +9917,12 @@
             console.error('[PrismCanvas] Window delivery failed:', error);
             return createImageInjectionFailure('injection-error');
           })
-          .then(result => postMultiPanelActionResult(requestId, provider, result, action));
+          .then(result => {
+            postMultiPanelActionResult(requestId, provider, result, action);
+            postProviderLocation(provider);
+            setTimeout(() => postProviderLocation(provider), 1500);
+            setTimeout(() => postProviderLocation(provider), 4500);
+          });
       }
       return;
     }
