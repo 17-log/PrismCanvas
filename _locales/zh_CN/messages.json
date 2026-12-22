@@ -1373,7 +1373,7 @@
     "message": "原网页提示发送失败。"
   },
   "workspaceBatchMode": {
-    "message": "批量切换"
+    "message": "批量换模型"
   },
   "workspaceBatchScope": {
     "message": "对 $1 个已选窗口生效"
@@ -1752,5 +1752,14 @@
   },
   "workspaceScrollPanelsRight": {
     "message": "向右滑动画布窗口"
+  },
+  "workspaceComposerMoreTools": {
+    "message": "更多"
+  },
+  "workspaceComposerMoreToolsTitle": {
+    "message": "展开 Tab AI 设置、仅填入、历史回溯与输入区视图控制"
+  },
+  "workspaceBatchSwitchTitle": {
+    "message": "批量切换已选窗口的 AI 平台、生图/对话入口或网页内模型档位"
   }
 }

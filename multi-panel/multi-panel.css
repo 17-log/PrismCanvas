@@ -2809,9 +2809,15 @@ body, :root[data-theme="dark"] body {
   background: var(--workspace-selected);
 }
 #toolbar #add-panel-btn, .workspace-empty .workspace-add-btn { color: var(--workspace-accent); }
-#toolbar #add-panel-btn:hover, .workspace-empty .workspace-add-btn:hover {
+#toolbar #add-panel-btn:hover:not(:disabled), .workspace-empty .workspace-add-btn:hover:not(:disabled) {
   background: var(--workspace-accent);
   color: var(--workspace-bg);
+}
+#toolbar #add-panel-btn:disabled {
+  background: var(--workspace-chip);
+  border-color: var(--workspace-border);
+  color: var(--workspace-muted);
+  opacity: 0.55;
 }
 
 .toolbar-center {
@@ -8667,4 +8673,252 @@ body:not([data-workspace-stage="review"]) #input-bar:not(.is-focus-collapsed) .i
   #panel-grid:is(.layout-1x2, .layout-1x3, .layout-1x4, .layout-1x5, .layout-1x6, .layout-1x7, .layout-1x8, .layout-1x9, .layout-1x10, .layout-1x11, .layout-1x12) {
     --panel-min-width: min(350px, calc(100vw - 20px));
   }
+}
+
+/* ===== V1.3.0 CALM STUDIO UI DECLUTTER & UNIFIED BATCH MODEL SWITCHER ===== */
+
+/* 1. Batch Model Switcher Button & Rich Multi-Section Popover */
+.workspace-batch-model-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px 0 9px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--workspace-primary) 34%, var(--workspace-border));
+  background: color-mix(in srgb, var(--workspace-primary) 9%, var(--workspace-card));
+  color: var(--workspace-text);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.workspace-batch-model-btn:hover:not(:disabled) {
+  border-color: var(--workspace-primary);
+  background: color-mix(in srgb, var(--workspace-primary) 17%, var(--workspace-card));
+  color: var(--workspace-primary);
+}
+
+.workspace-batch-model-btn .workspace-batch-icon {
+  font-size: 17px;
+  color: var(--workspace-primary);
+}
+
+.workspace-batch-model-popover {
+  padding: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 11px;
+  border-radius: 13px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+
+.workspace-batch-model-popover:popover-open {
+  display: flex;
+}
+
+.workspace-batch-model-popover .workspace-popover-summary {
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--workspace-border);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--workspace-muted);
+}
+
+.batch-model-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.batch-model-section[hidden] {
+  display: none !important;
+}
+
+.batch-model-section-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--workspace-muted);
+  letter-spacing: 0.01em;
+}
+
+.batch-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.batch-model-extra-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.batch-model-extra-grid[hidden] {
+  display: none !important;
+}
+
+.batch-tier-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.batch-platform-chip,
+.batch-tier-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--workspace-border);
+  background: var(--workspace-chip);
+  color: var(--workspace-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.batch-tier-chip {
+  flex: 1 1 auto;
+  min-height: 30px;
+  font-size: 12px;
+}
+
+.batch-platform-chip:hover:not(:disabled),
+.batch-tier-chip:hover:not(:disabled) {
+  border-color: var(--workspace-primary);
+  background: color-mix(in srgb, var(--workspace-primary) 15%, var(--workspace-card));
+  color: var(--workspace-primary);
+}
+
+.batch-platform-chip:disabled,
+.batch-tier-chip:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* 2. Calm Panel Headers — Hide Duplicate Clutter & Softly Reveal Hover Actions */
+#panel-grid .panel-header-right .panel-new-chat-btn,
+#panel-grid .panel-header-right .open-provider-top-level-btn {
+  display: none !important;
+}
+
+#panel-grid .panel-header-right .panel-expand-btn,
+#panel-grid .panel-header-right .panel-only-target-btn {
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+#panel-grid .panel-item:hover .panel-header-right .panel-expand-btn,
+#panel-grid .panel-item:focus-within .panel-header-right .panel-expand-btn,
+#panel-grid .panel-item:hover .panel-header-right .panel-only-target-btn,
+#panel-grid .panel-item:focus-within .panel-header-right .panel-only-target-btn,
+#panel-grid .panel-header-right .panel-only-target-btn[aria-pressed="true"],
+#panel-grid .panel-header-right .panel-only-target-btn.active {
+  opacity: 1;
+}
+
+/* 3. Streamlined Bottom Composer Bar — Eliminate Noise & Progressive Disclosure Popover */
+#input-bar .workspace-shortcuts {
+  display: none !important;
+}
+
+.composer-more-tools-btn {
+  gap: 5px;
+}
+
+.composer-more-tools-btn .workspace-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--workspace-muted);
+  opacity: 0.55;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.composer-more-tools-btn[data-ai-connected="true"] .workspace-tab-dot {
+  background: #10b981;
+  opacity: 1;
+}
+
+.composer-more-tools-btn .composer-more-chevron {
+  font-size: 16px;
+  opacity: 0.72;
+}
+
+.composer-more-popover {
+  padding: 12px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 13px;
+  box-shadow: 0 -10px 34px rgba(15, 23, 42, 0.16);
+}
+
+.composer-more-popover:popover-open {
+  display: flex;
+}
+
+.composer-more-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--workspace-muted);
+}
+
+.composer-more-ai-row {
+  display: flex;
+  width: 100%;
+}
+
+.composer-more-ai-row .workspace-tab-toggle {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+}
+
+.composer-more-ai-row .workspace-tab-config-btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.composer-more-actions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.composer-more-actions-list .composer-more-item {
+  width: 100%;
+  justify-content: flex-start;
+  height: 35px;
+  padding-inline: 11px;
+  gap: 8px;
+}
+
+/* 4. Stage Switcher Inside Layout Modal */
+.workspace-stage-modal-group {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--workspace-border);
+}
+
+.workspace-stage-switcher--modal {
+  display: inline-flex;
+  width: 100%;
+}
+
+.workspace-stage-switcher--modal .workspace-stage-btn {
+  flex: 1 1 0;
+  justify-content: center;
 }

@@ -10,7 +10,7 @@
       ]
     },
     "condition": {
-      "urlFilter": "https://chatgpt.com/*",
+      "urlFilter": "||chatgpt.com/",
       "resourceTypes": ["sub_frame"]
     }
   },
@@ -25,7 +25,22 @@
       ]
     },
     "condition": {
-      "urlFilter": "https://chat.openai.com/*",
+      "urlFilter": "||openai.com/",
+      "resourceTypes": ["sub_frame"]
+    }
+  },
+  {
+    "id": 11,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [
+        { "header": "X-Frame-Options", "operation": "remove" },
+        { "header": "Content-Security-Policy", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||oaistatic.com/",
       "resourceTypes": ["sub_frame"]
     }
   },

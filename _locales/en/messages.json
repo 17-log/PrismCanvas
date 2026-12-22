@@ -1773,5 +1773,14 @@
   },
   "workspaceScrollPanelsRight": {
     "message": "Scroll canvas windows right"
+  },
+  "workspaceComposerMoreTools": {
+    "message": "More"
+  },
+  "workspaceComposerMoreToolsTitle": {
+    "message": "Tab AI settings, Fill-only, History, and Compose view controls"
+  },
+  "workspaceBatchSwitchTitle": {
+    "message": "Batch switch AI platform, entry mode, or in-page model tier across selected windows"
   }
 }

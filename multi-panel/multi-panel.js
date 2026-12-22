@@ -268,6 +268,7 @@ let tempChatButtonRestoreTimerId = null;
 let isTemporaryChatModeEnabled = false;
 let customApiHostBridge = null;
 let customSwRecoveryController = null;
+const pendingInPageModelWaiters = new Map();
 
 function getResolvedHostTheme() {
   return isDarkThemeActive() ? 'dark' : 'light';
@@ -408,9 +409,12 @@ async function init() {
   customSwRecoveryController?.dispose();
   customSwRecoveryController = createCustomSwRecoveryController({
     getPanels: () => panels,
-    isCustomWebProvider,
-    getProviderOrigin: (providerId) => getCustomProviderOrigin(providerId),
-    syncAccess: requestOptionalProviderAccessSync,
+    isCustomWebProvider: (providerId) => isCustomWebProvider(providerId) || WORKSPACE_WEB_PROVIDERS.includes(providerId),
+    getProviderOrigin: (providerId) => getCustomProviderOrigin(providerId) || getProviderFrameOrigins(providerId)[0] || null,
+    syncAccess: async () => {
+      await requestOptionalProviderAccessSync();
+      await requestChatgptFrameCookieSync();
+    },
     reloadPanel: (panel, targetUrl, options) => reloadPanelIframe(panel, targetUrl, options)
   });
   await initializeLanguage();
@@ -1066,20 +1070,11 @@ function renderPanelLoadingContent(loadingEl, provider, messageText, explicitPan
   textSpan.className = 'loading-text';
   textSpan.setAttribute('role', 'status');
   textSpan.textContent = messageText;
-  const children = [icon, textSpan];
   const targetPanelId = explicitPanelId || loadingEl.dataset?.panelId || loadingEl.closest?.('.panel-item')?.id || '';
   if (targetPanelId) {
     loadingEl.dataset.panelId = targetPanelId;
-    const totalCount = panels.length + (panels.some((p) => p.id === targetPanelId) ? 0 : 1);
-    const quickClose = document.createElement('button');
-    quickClose.type = 'button';
-    quickClose.className = 'panel-loading-close-btn';
-    quickClose.hidden = totalCount <= 1;
-    quickClose.textContent = getLocalizedText('workspaceCloseThisWindow', '关闭此窗口');
-    quickClose.addEventListener('click', () => removePanel(targetPanelId));
-    children.push(quickClose);
   }
-  loadingEl.replaceChildren(...children);
+  loadingEl.replaceChildren(icon, textSpan);
 }
 
 function showPanelLoadingState(panelEl, provider) {
@@ -1345,6 +1340,7 @@ async function refreshPanel(panel) {
     }
   }
   if (broadcastGate.isActive()) return;
+  panel.autoNetworkRetried = false;
   clearPanelPendingCleanupBlocked(panel);
   if (panel.freshChatReset || panel.freshChatFailure) {
     startFreshChatForPanel(panel);
@@ -1935,6 +1931,7 @@ function handleProviderStatusMessage(event) {
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_CONTINUE' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_USE_AS_REF' ||
     data.type === 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT' ||
+    data.type === 'PRISMCANVAS_INPAGE_MODEL_RESULT' ||
     data.type === WORKSPACE_MODE_STATE;
   if (data.context !== MULTI_PANEL_PROVIDER_STATUS_CONTEXT
     || (!data.requestId && !isTempChatMessage && !isLocationMessage && !isPageWidthMessage && !unsolicited)) {
@@ -1960,6 +1957,7 @@ function handleProviderStatusMessage(event) {
         if (!panel.freshChatReset) setWorkspacePanelStatus(panel);
       }
       panel.bridgeReady = true;
+      panel.autoNetworkRetried = false;
       panel.bridgeDocumentId = data.documentId;
       finishPanelFrameLoad(panel, panel.iframe.parentElement.querySelector('.panel-loading'));
       enableWorkspacePreview(panel);
@@ -2012,6 +2010,19 @@ function handleProviderStatusMessage(event) {
         clearTimeout(waiter.timer);
         pendingImageCollectWaiters.delete(data.requestId);
         waiter.resolve(Array.isArray(data.images) ? data.images : []);
+      }
+      break;
+    }
+    case 'PRISMCANVAS_INPAGE_MODEL_RESULT': {
+      const waiter = data.requestId ? pendingInPageModelWaiters.get(data.requestId) : null;
+      if (waiter) {
+        clearTimeout(waiter.timer);
+        pendingInPageModelWaiters.delete(data.requestId);
+        waiter.resolve({
+          ok: Boolean(data.ok),
+          matchedLabel: typeof data.matchedLabel === 'string' ? data.matchedLabel : '',
+          reason: typeof data.reason === 'string' ? data.reason : ''
+        });
       }
       break;
     }
@@ -2958,9 +2969,39 @@ async function addPanel(providerId, {
 
   iframe.addEventListener('load', () => {
     if (!panels.includes(panel) || isPanelPendingCleanupBlocked(panel)) return;
-    // document_end can run before subresources settle. The bridge is the
-    // readiness signal for ChatGPT and Gemini, since load can also fire on errors.
-    if (WORKSPACE_WEB_PROVIDERS.includes(panel.providerId)) return;
+    // For ChatGPT & Gemini, bridgeReady is normally established at document_start.
+    // If iframe.onload fires and bridgeReady is still false (e.g. Service Worker cached
+    // a framing-refusal response, auth redirect failed, or proxy/TLS reset loaded chrome-error://),
+    // ping the frame, run SW CacheStorage recovery, and perform 1 automatic clean retry!
+    if (WORKSPACE_WEB_PROVIDERS.includes(panel.providerId)) {
+      if (panel.bridgeReady) return;
+      setTimeout(() => {
+        if (!panels.includes(panel) || isPanelPendingCleanupBlocked(panel) || panel.bridgeReady || panel.state !== 'loading') {
+          return;
+        }
+        const retryWorkspaceLoadIfDead = () => {
+          if (!panels.includes(panel) || isPanelPendingCleanupBlocked(panel) || panel.bridgeReady || panel.state !== 'loading') {
+            return;
+          }
+          if (!panel.autoNetworkRetried) {
+            panel.autoNetworkRetried = true;
+            // If ChatGPT /images endpoint failed once (e.g. regional/proxy drop), gracefully fall back to root chat on auto-retry
+            if (panel.providerId === 'chatgpt' && normalizeChatgptEntryMode(panel.chatgptEntryMode) === 'images' && !panel.savedConversationUrl) {
+              panel.chatgptEntryMode = 'chat';
+              syncPanelChatgptEntryControl(panel);
+            }
+            const fallbackUrl = panel.savedConversationUrl || getProviderFrameUrl(panel.providerId, panel);
+            reloadPanelIframe(panel, fallbackUrl, { isRecoveryReload: true });
+          }
+        };
+        if (customSwRecoveryController) {
+          void customSwRecoveryController.handleFrameLoad(panel, { onSettled: retryWorkspaceLoadIfDead });
+        } else {
+          retryWorkspaceLoadIfDead();
+        }
+      }, 380);
+      return;
+    }
     const finishLoad = () => {
       if (panels.includes(panel) && !isPanelPendingCleanupBlocked(panel)) finishPanelFrameLoad(panel, loadingEl);
     };
@@ -2989,9 +3030,22 @@ async function addPanel(providerId, {
   } else {
     customSwRecoveryController?.notifyNavigationStart(panel, initialFrameUrl);
     startPanelFrameLoad(panel);
-    iframe.setAttribute('src', initialFrameUrl);
-    iframeContainerEl.append(loadingEl, iframe);
-    panelEl.append(headerEl, iframeContainerEl);
+    const concurrentChatgptLoads = providerId === 'chatgpt'
+      ? panels.filter((p) => p !== panel && p.providerId === 'chatgpt' && p.state === 'loading').length
+      : 0;
+    if (concurrentChatgptLoads > 0 && !saveConfig) {
+      iframeContainerEl.append(loadingEl, iframe);
+      panelEl.append(headerEl, iframeContainerEl);
+      setTimeout(() => {
+        if (panels.includes(panel) && !isPanelPendingCleanupBlocked(panel) && !iframe.getAttribute('src')) {
+          iframe.setAttribute('src', initialFrameUrl);
+        }
+      }, Math.min(540, concurrentChatgptLoads * 180));
+    } else {
+      iframe.setAttribute('src', initialFrameUrl);
+      iframeContainerEl.append(loadingEl, iframe);
+      panelEl.append(headerEl, iframeContainerEl);
+    }
   }
 
   panelGrid.appendChild(panelEl);
@@ -3085,9 +3139,15 @@ function removePanel(panelId, { saveConfig = true } = {}) {
   }
 }
 
-async function switchPanelProvider(panelId, newProviderId) {
+async function switchPanelProvider(panelId, newProviderId, { entryMode = null } = {}) {
   const panel = panels.find(p => p.id === panelId);
-  if (!panel || panel.providerId === newProviderId || broadcastGate.isActive()) return;
+  if (!panel || broadcastGate.isActive()) return;
+  if (panel.providerId === newProviderId) {
+    if (newProviderId === 'chatgpt' && entryMode && normalizeChatgptEntryMode(panel.chatgptEntryMode) !== normalizeChatgptEntryMode(entryMode)) {
+      await setPanelChatgptEntryMode(panel, normalizeChatgptEntryMode(entryMode), { reload: true });
+    }
+    return;
+  }
 
   const provider = getProviderById(newProviderId);
   if (!provider) return;
@@ -3137,7 +3197,7 @@ async function switchPanelProvider(panelId, newProviderId) {
   headerIcon.dataset.providerId = provider.id;
   headerIcon.setAttribute('alt', provider.name);
   syncPanelCustomOriginBadge(panelEl, headerLeft, headerName, newProviderId);
-  const nextChatgptEntryMode = newProviderId === 'chatgpt' ? 'images' : 'images';
+  const nextChatgptEntryMode = newProviderId === 'chatgpt' ? normalizeChatgptEntryMode(entryMode || 'images') : 'images';
   populatePanelHeaderRight(headerRight, newProviderId, nextGeminiAccountIndex, nextChatgptEntryMode);
 
   // Update iframe
@@ -3393,37 +3453,57 @@ function selectWorkspaceTarget(id) {
 }
 
 function setupWorkspaceSelectionControls() {
-  for (const [triggerId, menuId, above] of [
-    ['workspace-target-toggle', 'workspace-target-menu', true],
-    ['workspace-batch-mode-btn', 'workspace-batch-mode-menu', false],
-    ['workspace-tools-btn', 'workspace-tools-menu', false]
+  for (const [triggerId, menuId, above, maxMenuW, alignLeft] of [
+    ['workspace-target-toggle', 'workspace-target-menu', true, 256, false],
+    ['workspace-batch-mode-btn', 'workspace-batch-mode-menu', false, 322, true],
+    ['workspace-tools-btn', 'workspace-tools-menu', false, 252, false],
+    ['composer-more-tools-btn', 'composer-more-tools-menu', true, 286, true]
   ]) {
     const anchor = document.getElementById(triggerId);
     const menu = document.getElementById(menuId);
+    if (!anchor || !menu) continue;
     const position = () => {
       const rect = anchor.getBoundingClientRect();
-      const width = Math.min(252, window.innerWidth - 16);
-      const aligned = Math.max(8, rect.right - width);
+      const width = Math.min(maxMenuW, window.innerWidth - 16);
+      const preferredLeft = alignLeft ? rect.left : (rect.right - width);
+      const aligned = Math.max(8, preferredLeft);
+      menu.style.width = `${width}px`;
       menu.style.left = `${Math.min(window.innerWidth - width - 8, aligned)}px`;
       if (above) {
         menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+        menu.style.top = 'auto';
         menu.style.maxHeight = `${Math.max(72, rect.top - 14)}px`;
       } else {
         menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.bottom = 'auto';
         menu.style.maxHeight = `${Math.max(72, window.innerHeight - rect.bottom - 14)}px`;
       }
     };
     menu.addEventListener('beforetoggle', event => {
       anchor.setAttribute('aria-expanded', String(event.newState === 'open'));
-      if (event.newState === 'open') position();
+      if (event.newState === 'open') {
+        if (menuId === 'workspace-batch-mode-menu') {
+          void refreshBatchExtraProvidersList();
+          updateWorkspaceBatchMode();
+        }
+        position();
+      }
     });
     anchor.setAttribute('aria-expanded', 'false');
     window.addEventListener('resize', () => { if (menu.matches(':popover-open')) position(); });
     new ResizeObserver(() => { if (menu.matches(':popover-open')) position(); }).observe(anchor);
   }
   const toolsMenu = document.getElementById('workspace-tools-menu');
-  toolsMenu.addEventListener('click', event => {
+  toolsMenu?.addEventListener('click', event => {
     if (event.target.closest('button') && toolsMenu.matches(':popover-open')) toolsMenu.hidePopover();
+  });
+  const composerMoreMenu = document.getElementById('composer-more-tools-menu');
+  composerMoreMenu?.addEventListener('click', event => {
+    const clickedBtn = event.target.closest('button');
+    // Keep menu open only when toggling Tab AI on/off; close immediately for action triggers (配Key / 仅填入 / 历史 / 放大输入)
+    if (clickedBtn && clickedBtn.id !== 'workspace-tab-autocomplete-toggle' && composerMoreMenu.matches(':popover-open')) {
+      composerMoreMenu.hidePopover();
+    }
   });
   document.getElementById('workspace-target-all').addEventListener('change', event => {
     if (broadcastGate.isActive()) return;
@@ -3434,6 +3514,141 @@ function setupWorkspaceSelectionControls() {
   document.querySelectorAll('.workspace-batch-choice').forEach(button => {
     button.addEventListener('click', () => void applyWorkspaceBatchMode(button.dataset.mode));
   });
+  document.querySelectorAll('.batch-platform-chip[data-batch-provider]').forEach(button => {
+    button.addEventListener('click', () => {
+      void applyWorkspaceBatchPlatform(button.dataset.batchProvider, button.dataset.entryMode || null);
+    });
+  });
+  document.querySelectorAll('.batch-platform-chip[data-batch-combo]').forEach(button => {
+    button.addEventListener('click', () => {
+      void applyWorkspaceBatchCombo(button.dataset.batchCombo);
+    });
+  });
+  document.querySelectorAll('.batch-tier-chip[data-tier-provider]').forEach(button => {
+    button.addEventListener('click', () => {
+      void applyWorkspaceBatchInPageTier(button.dataset.tierProvider, button.dataset.tier);
+    });
+  });
+}
+
+function getBatchActionTargetPanels() {
+  const selected = panels.filter(p => p.selected);
+  return selected.length > 0 ? selected : [...panels];
+}
+
+async function refreshBatchExtraProvidersList() {
+  const container = document.getElementById('workspace-batch-extra-providers');
+  if (!container) return;
+  try {
+    const enabled = await getEnabledProviders();
+    const extras = enabled.filter((p) => p.id !== 'chatgpt' && p.id !== 'gemini');
+    container.replaceChildren();
+    container.hidden = extras.length === 0;
+    for (const provider of extras) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'batch-platform-chip batch-platform-chip--extra';
+      chip.dataset.batchProvider = provider.id;
+      chip.textContent = provider.name;
+      chip.title = `将已选窗口全部切换为 ${provider.name}`;
+      chip.disabled = broadcastGate.isActive() || workspaceBatchPending;
+      chip.addEventListener('click', () => void applyWorkspaceBatchPlatform(provider.id));
+      container.appendChild(chip);
+    }
+  } catch {
+    container.hidden = true;
+  }
+}
+
+async function applyWorkspaceBatchPlatform(providerId, entryMode = null) {
+  const targets = getBatchActionTargetPanels();
+  if (!providerId || broadcastGate.isActive() || workspaceBatchPending || targets.length === 0) return;
+  const menu = document.getElementById('workspace-batch-mode-menu');
+  if (menu?.matches(':popover-open')) menu.hidePopover();
+  workspaceBatchPending = true;
+  updateWorkspaceBatchMode();
+  try {
+    for (const panel of targets) {
+      await switchPanelProvider(panel.id, providerId, { entryMode });
+    }
+    const providerName = getProviderById(providerId)?.name || providerId;
+    const modeSuffix = providerId === 'chatgpt'
+      ? (normalizeChatgptEntryMode(entryMode || 'images') === 'chat' ? '（对话）' : '（图像）')
+      : '';
+    showToast(`已将 ${targets.length} 个窗口批量切换为 ${providerName}${modeSuffix}`);
+  } finally {
+    workspaceBatchPending = false;
+    updateWorkspaceComposer();
+  }
+}
+
+async function applyWorkspaceBatchCombo(comboId) {
+  if (comboId !== 'split-gpt-gemini' || broadcastGate.isActive() || workspaceBatchPending) return;
+  const menu = document.getElementById('workspace-batch-mode-menu');
+  if (menu?.matches(':popover-open')) menu.hidePopover();
+  workspaceBatchPending = true;
+  updateWorkspaceBatchMode();
+  try {
+    if (panels.length === 1) {
+      const otherProvider = panels[0].providerId === 'chatgpt' ? 'gemini' : 'chatgpt';
+      await addPanel(otherProvider);
+    }
+    const targets = getBatchActionTargetPanels();
+    const gptCount = Math.ceil(targets.length / 2);
+    for (let i = 0; i < targets.length; i += 1) {
+      const desired = i < gptCount ? 'chatgpt' : 'gemini';
+      await switchPanelProvider(targets[i].id, desired, { entryMode: 'images' });
+    }
+    showToast(`已将 ${targets.length} 个窗口按对半分配为 ChatGPT + Gemini`);
+  } finally {
+    workspaceBatchPending = false;
+    updateWorkspaceComposer();
+  }
+}
+
+function requestPanelInPageModelTier(panel, tier, timeoutMs = 2600) {
+  if (!panel?.bridgeReady || !panel.iframe?.contentWindow) {
+    return Promise.resolve({ ok: false, reason: 'not-ready' });
+  }
+  const requestId = `inpage-tier-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pendingInPageModelWaiters.delete(requestId);
+      resolve({ ok: false, reason: 'timeout' });
+    }, timeoutMs);
+    pendingInPageModelWaiters.set(requestId, { timer, resolve });
+    postToPanelFrame(panel, {
+      type: 'PRISMCANVAS_SWITCH_INPAGE_MODEL',
+      context: 'multi-panel',
+      requestId,
+      tier
+    });
+  });
+}
+
+async function applyWorkspaceBatchInPageTier(tierProvider, tier) {
+  const targets = getBatchActionTargetPanels().filter((p) => p.providerId === tierProvider);
+  if (!tierProvider || !tier || broadcastGate.isActive() || workspaceBatchPending || targets.length === 0) return;
+  const menu = document.getElementById('workspace-batch-mode-menu');
+  if (menu?.matches(':popover-open')) menu.hidePopover();
+  workspaceBatchPending = true;
+  updateWorkspaceBatchMode();
+  try {
+    const outcomes = await Promise.all(targets.map((panel) => requestPanelInPageModelTier(panel, tier)));
+    const succeeded = outcomes.filter((o) => o?.ok);
+    const labelSample = succeeded.find((o) => o.matchedLabel)?.matchedLabel || tier.toUpperCase();
+    const providerLabel = getProviderById(tierProvider)?.name || tierProvider;
+    if (succeeded.length === targets.length) {
+      showToast(`已在 ${succeeded.length} 个 ${providerLabel} 窗口同步切换模型档位：${labelSample}`);
+    } else if (succeeded.length > 0) {
+      showToast(`已在 ${succeeded.length}/${targets.length} 个 ${providerLabel} 窗口切换为 ${labelSample}`);
+    } else {
+      showToast(`当前 ${providerLabel} 页面未检测到该模型档位选项，可在窗口内确认`);
+    }
+  } finally {
+    workspaceBatchPending = false;
+    updateWorkspaceComposer();
+  }
 }
 
 function getWorkspaceBatchTargets() {
@@ -3442,26 +3657,51 @@ function getWorkspaceBatchTargets() {
 }
 
 function updateWorkspaceBatchMode() {
+  const actionTargets = getBatchActionTargetPanels();
   const anyModePanel = panels.some(panel => panel.nativeModeAvailable);
-  const targets = getWorkspaceBatchTargets();
+  const modeTargets = getWorkspaceBatchTargets();
   const button = document.getElementById('workspace-batch-mode-btn');
-  const hasChatgpt = targets.some(panel => panel.providerId === 'chatgpt');
-  const hasGemini = targets.some(panel => panel.providerId === 'gemini');
-  const preparing = panels.some(panel => panel.selected && (panel.nativeModeRequest || panel.freshChatReset));
-  button.hidden = !anyModePanel;
-  button.disabled = !anyModePanel || broadcastGate.isActive() || workspaceBatchPending || preparing || targets.length === 0;
+  if (!button) return;
+  const hasActionChatgpt = actionTargets.some(panel => panel.providerId === 'chatgpt');
+  const hasActionGemini = actionTargets.some(panel => panel.providerId === 'gemini');
+  const hasModeChatgpt = modeTargets.some(panel => panel.providerId === 'chatgpt');
+  const hasModeGemini = modeTargets.some(panel => panel.providerId === 'gemini');
+  const busy = broadcastGate.isActive() || workspaceBatchPending;
+
+  button.hidden = panels.length === 0;
+  button.disabled = panels.length === 0 || busy;
   button.setAttribute('aria-busy', String(workspaceBatchPending));
-  document.getElementById('workspace-batch-scope').textContent = getLocalizedText(
-    'workspaceBatchScope', 'Apply to $1 selected windows', [String(targets.length)]
-  );
+
+  const scopeEl = document.getElementById('workspace-batch-scope');
+  if (scopeEl) {
+    scopeEl.textContent = getLocalizedText(
+      'workspaceBatchScope', 'Apply to $1 selected windows', [String(actionTargets.length)]
+    );
+  }
+
+  const gptTiersSec = document.getElementById('workspace-batch-gpt-tiers-section');
+  if (gptTiersSec) gptTiersSec.hidden = !hasActionChatgpt;
+  const gemTiersSec = document.getElementById('workspace-batch-gemini-tiers-section');
+  if (gemTiersSec) gemTiersSec.hidden = !hasActionGemini;
+  const nativeModesSec = document.getElementById('workspace-batch-native-modes-section');
+  if (nativeModesSec) nativeModesSec.hidden = !anyModePanel;
+
+  document.querySelectorAll('.batch-platform-chip, .batch-tier-chip').forEach((chip) => {
+    if (!chip.classList.contains('workspace-batch-choice')) {
+      chip.disabled = busy;
+    }
+  });
+
+  const modeDisabled = !anyModePanel || busy || modeTargets.length === 0 ||
+    panels.some(panel => panel.selected && (panel.nativeModeRequest || panel.freshChatReset));
   for (const choice of document.querySelectorAll('.workspace-batch-choice')) {
     const alternate = choice.dataset.mode === 'alternate';
     const chatgpt = alternate ? getLocalizedText('workspaceChatGPTWork', 'Work')
       : getLocalizedText('workspaceChatGPTChat', 'Chat');
     const gemini = alternate ? getLocalizedText('workspaceGeminiTask', 'Task')
       : getLocalizedText('workspaceGeminiChat', 'Chat');
-    choice.disabled = button.disabled;
-    choice.textContent = hasChatgpt && hasGemini && chatgpt !== gemini ? `${chatgpt} / ${gemini}` : hasGemini ? gemini : chatgpt;
+    choice.disabled = modeDisabled;
+    choice.textContent = hasModeChatgpt && hasModeGemini && chatgpt !== gemini ? `${chatgpt} / ${gemini}` : hasModeGemini ? gemini : chatgpt;
   }
 }
 
@@ -5541,6 +5781,9 @@ async function newChatAllProviders() {
     startFreshChatForPanel(panel, { preferInPageNewChat: true });
   });
 
+  if (workspaceStageMode === 'review') {
+    setWorkspaceStage('balanced');
+  }
   restoreUnifiedInputFocusAfterNewChat();
   showToast(getLocalizedText('workspaceStartingNewChats', 'Starting new chats…'));
 
@@ -8694,6 +8937,11 @@ function syncTabAutocompleteToggleUi() {
     } else {
       cfgState.textContent = 'AI已连';
     }
+  }
+  const moreToolsBtn = document.getElementById('composer-more-tools-btn');
+  if (moreToolsBtn) {
+    moreToolsBtn.dataset.aiConnected = String(hasAi);
+    moreToolsBtn.dataset.tabAiEnabled = String(enabled);
   }
 }
 

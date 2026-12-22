@@ -26,6 +26,12 @@
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT';
   const PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT = 'PRISMCANVAS_IMAGE_STUDIO_COLLECT_RESULT';
   const PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES = 'PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES';
+  const PRISMCANVAS_SWITCH_INPAGE_MODEL = 'PRISMCANVAS_SWITCH_INPAGE_MODEL';
+  const PRISMCANVAS_INPAGE_MODEL_RESULT = 'PRISMCANVAS_INPAGE_MODEL_RESULT';
+  const PRISMCANVAS_CUSTOM_FRAME_PING = 'PRISMCANVAS_CUSTOM_FRAME_PING';
+  const PRISMCANVAS_CUSTOM_FRAME_PONG = 'PRISMCANVAS_CUSTOM_FRAME_PONG';
+  const PRISMCANVAS_CUSTOM_SW_RECOVERED = 'PRISMCANVAS_CUSTOM_SW_RECOVERED';
+  const SW_RECOVERY_QUERY_PARAM = '__prismcanvas_sw_recover';
   const WORKSPACE_DELIVER = 'PRISMCANVAS_WORKSPACE_DELIVER';
   const WORKSPACE_CANCEL = 'PRISMCANVAS_WORKSPACE_CANCEL';
   const WORKSPACE_PROGRESS = 'PRISMCANVAS_WORKSPACE_PROGRESS';
@@ -9777,6 +9783,45 @@
     }
 
     if (event.data.context === 'multi-panel' && canPostToMultiPanelHost()) {
+      if (event.data.type === PRISMCANVAS_CUSTOM_FRAME_PING) {
+        const provider = detectProvider() || event.data.providerId || '';
+        postToMultiPanelHost({
+          type: PRISMCANVAS_CUSTOM_FRAME_PONG,
+          context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+          provider,
+          requestId: event.data.requestId
+        });
+        if (WORKSPACE_NATIVE_LABELS[provider]) {
+          postToMultiPanelHost({
+            type: PRISMCANVAS_IMAGE_STUDIO_READY,
+            context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+            provider,
+            url: location.href,
+            documentId: workspaceDocumentId
+          });
+        }
+        return;
+      }
+
+      if (event.data.type === PRISMCANVAS_SWITCH_INPAGE_MODEL) {
+        const provider = detectProvider();
+        const requestId = event.data.requestId || '';
+        const tier = String(event.data.tier || '').trim().toLowerCase();
+        void switchInPageProviderModel(provider, tier).then((outcome) => {
+          postToMultiPanelHost({
+            type: PRISMCANVAS_INPAGE_MODEL_RESULT,
+            context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+            provider,
+            requestId,
+            tier,
+            ok: Boolean(outcome?.ok),
+            matchedLabel: outcome?.matchedLabel || '',
+            reason: outcome?.reason || ''
+          });
+        });
+        return;
+      }
+
       if (event.data.type === PRISMCANVAS_CHATGPT_ACTIVATE_IMAGES) {
         const provider = detectProvider();
         if (provider === 'chatgpt') {
@@ -11129,23 +11174,243 @@
     return true;
   }
 
+  function dispatchMenuPointerClick(el) {
+    if (!el) return;
+    const opts = { bubbles: true, cancelable: true, composed: true, button: 0, buttons: 1 };
+    try {
+      if (typeof PointerEvent === 'function') {
+        el.dispatchEvent(new PointerEvent('pointerdown', { ...opts, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+      }
+      el.dispatchEvent(new MouseEvent('mousedown', opts));
+      if (typeof PointerEvent === 'function') {
+        el.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+      }
+      el.dispatchEvent(new MouseEvent('mouseup', { ...opts, buttons: 0 }));
+    } catch {
+      // Ignore synthetic pointer event errors
+    }
+    el.click();
+  }
+
+  async function switchInPageProviderModel(provider, tier) {
+    if (!provider || !tier) return { ok: false, reason: 'invalid-args' };
+    const tierPatterns = {
+      auto: /\bauto\b|自动|默认/i,
+      instant: /\binstant\b|\bfast\b|\bflash\b|快速|极速|轻量/i,
+      fast: /\bfast\b|\bflash\b|\binstant\b|快速|极速|闪速/i,
+      thinking: /\bthinking\b|\breasoning\b|\bo1\b|\bo3\b|\bo4\b|思考|深度思考|推理/i,
+      pro: /\bpro\b|\bultra\b|\badvanced\b|专业/i
+    };
+    const pattern = tierPatterns[tier];
+    if (!pattern) return { ok: false, reason: 'unknown-tier' };
+
+    let trigger = null;
+    if (provider === 'chatgpt') {
+      const explicitSelectors = [
+        '[data-testid="model-switcher-dropdown-button"]',
+        'button[data-testid*="model-switcher" i]',
+        'button[aria-label*="Model selector" i]',
+        'button[aria-label*="模型选择器"]',
+        'button[aria-label*="选择模型"]'
+      ];
+      for (const sel of explicitSelectors) {
+        const found = querySelectorAllDeep(sel).find(isWorkspaceRendered);
+        if (found) {
+          trigger = found;
+          break;
+        }
+      }
+      if (!trigger) {
+        // ChatGPT 6.x composer or header model pill (e.g. "6.2 Astra Pro v", "GPT-6.2 v", "ChatGPT v")
+        trigger = querySelectorAllDeep('button[aria-haspopup], [role="button"][aria-haspopup], form button, header button')
+          .find((el) => {
+            if (!isWorkspaceRendered(el) || el.closest('aside, nav, [data-message-author-role]')) return false;
+            const txt = (el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+            return txt.length > 0 && txt.length <= 42 &&
+              /\b(?:gpt|chatgpt|astra|sol|o[134]|thinking|instant|pro|auto|\d\.\d)\b/i.test(txt) &&
+              !/send|stop|attach|upload|voice|mic|发送|停止|上传|附件|语音|麦克风/i.test(txt);
+          }) || null;
+      }
+    } else if (provider === 'gemini') {
+      const explicitSelectors = [
+        '[data-test-id="bard-mode-menu-button"]',
+        '[data-testid="bard-mode-menu-button"]',
+        'bard-mode-switcher button',
+        'button[aria-label*="切换模型"]',
+        'button[aria-label*="模式选择器"]',
+        'button[aria-label*="mode" i][aria-haspopup]',
+        'button[aria-label*="model" i][aria-haspopup]'
+      ];
+      for (const sel of explicitSelectors) {
+        const found = querySelectorAllDeep(sel).find(isWorkspaceRendered);
+        if (found) {
+          trigger = found;
+          break;
+        }
+      }
+      if (!trigger) {
+        trigger = querySelectorAllDeep('button[aria-haspopup], header button, .model-selector button, [data-test-id*="model" i]')
+          .find((el) => {
+            if (!isWorkspaceRendered(el) || el.closest('aside, nav, user-query, model-response')) return false;
+            const txt = (el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+            return txt.length > 0 && txt.length <= 42 &&
+              /\b(?:gemini|neon|flash|pro|thinking|fast|2\.5|3\.0)\b/i.test(txt);
+          }) || null;
+      }
+    }
+
+    if (!trigger) {
+      return { ok: false, reason: 'trigger-not-found' };
+    }
+
+    dispatchMenuPointerClick(trigger);
+
+    const menuSelectors = [
+      '[role="menuitem"]',
+      '[role="menuitemradio"]',
+      '[role="option"]',
+      '.mat-mdc-menu-item',
+      '[data-radix-collection-item]',
+      '[data-testid*="model-switcher-" i]'
+    ].join(', ');
+
+    let matchedItem = null;
+    const deadline = Date.now() + 1800;
+    while (Date.now() < deadline && !matchedItem) {
+      await sleep(70);
+      const items = querySelectorAllDeep(menuSelectors).filter((el) => {
+        if (el === trigger || !isWorkspaceRendered(el)) return false;
+        if (el.getAttribute('aria-disabled') === 'true' || el.disabled) return false;
+        return true;
+      });
+      matchedItem = items.find((el) => {
+        const label = [
+          el.getAttribute('data-testid') || '',
+          el.getAttribute('aria-label') || '',
+          el.textContent || ''
+        ].join(' ').replace(/\s+/g, ' ').trim();
+        return pattern.test(label);
+      }) || null;
+    }
+
+    if (!matchedItem) {
+      // Dismiss opened menu cleanly with Escape
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+      return { ok: false, reason: 'option-not-found' };
+    }
+
+    const matchedLabel = (matchedItem.textContent || matchedItem.getAttribute('aria-label') || tier)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 48);
+    dispatchMenuPointerClick(matchedItem);
+    return { ok: true, matchedLabel };
+  }
+
+  function getBuiltinSwRecoveryNonce() {
+    if (!isMultiPanelFrame()) return null;
+    try {
+      const search = window.location?.search || '';
+      if (!search) return null;
+      const params = new URLSearchParams(search);
+      return params.has(SW_RECOVERY_QUERY_PARAM) ? (params.get(SW_RECOVERY_QUERY_PARAM) || '') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function sanitizeBuiltinFramingServiceWorkerAndCaches() {
+    let unregisteredCount = 0;
+    let deletedCacheEntries = 0;
+    try {
+      const regs = await window.navigator?.serviceWorker?.getRegistrations?.();
+      if (Array.isArray(regs)) {
+        for (const reg of regs) {
+          try {
+            if (await reg?.unregister?.()) unregisteredCount += 1;
+          } catch {
+            // Ignore individual SW unregister errors
+          }
+        }
+      }
+    } catch {
+      // Ignore SW container errors
+    }
+    try {
+      const cacheNames = await window.caches?.keys?.();
+      if (Array.isArray(cacheNames)) {
+        const nonDocRe = /\.(?:js|mjs|cjs|css|map|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|ico|mp3|mp4|webm|ogg|wav|wasm)(?:$|[?#])/i;
+        for (const name of cacheNames) {
+          try {
+            const cache = await window.caches.open(name);
+            const requests = await cache.keys();
+            for (const req of requests) {
+              const reqUrl = typeof req === 'string' ? req : (req?.url || '');
+              if (reqUrl && nonDocRe.test(reqUrl)) continue;
+              const res = await cache.match(req);
+              const xfo = res?.headers?.get?.('x-frame-options') || '';
+              const csp = res?.headers?.get?.('content-security-policy') || '';
+              if ((xfo.trim() || /\bframe-ancestors\b/i.test(csp)) && await cache.delete(req)) {
+                deletedCacheEntries += 1;
+              }
+            }
+          } catch {
+            // Ignore individual cache errors
+          }
+        }
+      }
+    } catch {
+      // Ignore CacheStorage errors
+    }
+    return { unregisteredCount, deletedCacheEntries };
+  }
+
+  const builtinSwRecoveryNonce = getBuiltinSwRecoveryNonce();
+  if (builtinSwRecoveryNonce !== null) {
+    void sanitizeBuiltinFramingServiceWorkerAndCaches().then((summary) => {
+      postToMultiPanelHost({
+        type: PRISMCANVAS_CUSTOM_SW_RECOVERED,
+        context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+        nonce: builtinSwRecoveryNonce,
+        origin: window.location?.origin || '',
+        unregisteredCount: summary.unregisteredCount,
+        deletedCacheEntries: summary.deletedCacheEntries
+      });
+    });
+    return;
+  }
+
   // Listen for messages from the multi-panel host
-  setupSameOriginAccountNavigation();
-  setupProviderLocationReporting();
-  setupPageWidthReporting();
-  setupChatgptSentDraftTracking();
+  for (const initFn of [
+    setupSameOriginAccountNavigation,
+    setupProviderLocationReporting,
+    setupPageWidthReporting,
+    setupChatgptSentDraftTracking
+  ]) {
+    try {
+      initFn();
+    } catch (initErr) {
+      console.warn('[Text Injection] Non-fatal init helper error:', initErr);
+    }
+  }
   window.addEventListener('message', handleTextInjection);
   const workspaceProvider = isMultiPanelFrame() ? detectProvider() : null;
   if (WORKSPACE_NATIVE_LABELS[workspaceProvider]) {
     for (const type of ['keydown', 'beforeinput', 'input', 'paste', 'drop', 'change']) {
       document.addEventListener(type, event => recordWorkspaceNativeDraftEdit(event, workspaceProvider), true);
     }
-    postToMultiPanelHost({
-      type: PRISMCANVAS_IMAGE_STUDIO_READY,
-      context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
-      provider: workspaceProvider,
-      url: location.href,
-      documentId: workspaceDocumentId
-    });
+    const announceWorkspaceReady = () => {
+      postToMultiPanelHost({
+        type: PRISMCANVAS_IMAGE_STUDIO_READY,
+        context: MULTI_PANEL_PROVIDER_STATUS_CONTEXT,
+        provider: workspaceProvider,
+        url: location.href,
+        documentId: workspaceDocumentId
+      });
+    };
+    announceWorkspaceReady();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', announceWorkspaceReady, { once: true });
+    }
   }
 })();

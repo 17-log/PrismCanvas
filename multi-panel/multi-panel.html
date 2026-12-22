@@ -35,7 +35,7 @@
           <div class="app-brand-copy">
             <div class="app-title-row">
               <h1 class="app-title">PrismCanvas</h1>
-              <span id="app-version-pill" class="app-version-pill">v1.2.2</span>
+              <span id="app-version-pill" class="app-version-pill">v1.3.0</span>
             </div>
             <span class="app-subtitle" data-i18n="appBrandSubtitle">棱镜画坊 · AI STUDIO</span>
           </div>
@@ -62,58 +62,77 @@
               <svg class="panel-rail-svg" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 3.5 10.5 8 6 12.5"/></svg>
             </button>
           </div>
-          <button id="workspace-batch-mode-btn" type="button" class="workspace-menu-toggle"
-            popovertarget="workspace-batch-mode-menu" data-i18n-title="workspaceBatchMode" hidden disabled>
-            <span data-i18n="workspaceBatchMode">Batch mode</span>
+          <button id="workspace-batch-mode-btn" type="button" class="workspace-menu-toggle workspace-batch-model-btn"
+            popovertarget="workspace-batch-mode-menu" data-i18n-title="workspaceBatchSwitchTitle" title="批量切换已选窗口的 AI 平台或网页内模型档位">
+            <span class="material-symbols-outlined workspace-batch-icon" aria-hidden="true">swap_horiz</span>
+            <span data-i18n="workspaceBatchMode">批量换模型</span>
             <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
           </button>
-          <div id="workspace-batch-mode-menu" class="workspace-popover" popover>
+          <div id="workspace-batch-mode-menu" class="workspace-popover workspace-batch-model-popover" popover>
             <p id="workspace-batch-scope" class="workspace-popover-summary"></p>
-            <button type="button" class="workspace-batch-choice" data-mode="chat"></button>
-            <button type="button" class="workspace-batch-choice" data-mode="alternate"></button>
+            <div class="batch-model-section">
+              <div class="batch-model-section-title">一键切换窗口 AI 平台</div>
+              <div class="batch-model-grid">
+                <button type="button" class="batch-platform-chip" data-batch-provider="chatgpt" data-entry-mode="images" title="将已选窗口全部切换为 ChatGPT 图像生图模式">ChatGPT · 图像</button>
+                <button type="button" class="batch-platform-chip" data-batch-provider="chatgpt" data-entry-mode="chat" title="将已选窗口全部切换为 ChatGPT 多模态对话模式">ChatGPT · 对话</button>
+                <button type="button" class="batch-platform-chip" data-batch-provider="gemini" title="将已选窗口全部切换为 Google Gemini">全部切为 Gemini</button>
+                <button type="button" class="batch-platform-chip" data-batch-combo="split-gpt-gemini" title="将当前窗口对半分配为 ChatGPT + Gemini 组合">GPT + Gemini 对半</button>
+              </div>
+              <div id="workspace-batch-extra-providers" class="batch-model-extra-grid"></div>
+            </div>
+            <div id="workspace-batch-gpt-tiers-section" class="batch-model-section" hidden>
+              <div class="batch-model-section-title">ChatGPT 网页内模型档位（不刷新对话）</div>
+              <div class="batch-tier-row">
+                <button type="button" class="batch-tier-chip" data-tier-provider="chatgpt" data-tier="auto">Auto</button>
+                <button type="button" class="batch-tier-chip" data-tier-provider="chatgpt" data-tier="instant">Instant</button>
+                <button type="button" class="batch-tier-chip" data-tier-provider="chatgpt" data-tier="thinking">Thinking</button>
+                <button type="button" class="batch-tier-chip" data-tier-provider="chatgpt" data-tier="pro">Pro</button>
+              </div>
+            </div>
+            <div id="workspace-batch-gemini-tiers-section" class="batch-model-section" hidden>
+              <div class="batch-model-section-title">Gemini 网页内模型档位（不刷新对话）</div>
+              <div class="batch-tier-row">
+                <button type="button" class="batch-tier-chip" data-tier-provider="gemini" data-tier="fast">Fast / Flash</button>
+                <button type="button" class="batch-tier-chip" data-tier-provider="gemini" data-tier="thinking">Thinking</button>
+                <button type="button" class="batch-tier-chip" data-tier-provider="gemini" data-tier="pro">Pro</button>
+              </div>
+            </div>
+            <div id="workspace-batch-native-modes-section" class="batch-model-section" hidden>
+              <div class="batch-model-section-title">原生对话 / 工作模式</div>
+              <div class="batch-tier-row">
+                <button type="button" class="workspace-batch-choice batch-tier-chip" data-mode="chat"></button>
+                <button type="button" class="workspace-batch-choice batch-tier-chip" data-mode="alternate"></button>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="toolbar-right">
-          <div id="workspace-stage-switcher" class="workspace-stage-switcher" role="tablist" aria-label="工作区空间模式">
-            <button type="button" class="workspace-stage-btn" data-stage="compose" role="tab" aria-selected="false"
-              data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，专注写提示词与优化 (Alt+I)">
-              <span data-i18n="workspaceStageCompose">专注输入</span>
-            </button>
-            <button type="button" class="workspace-stage-btn" data-stage="balanced" role="tab" aria-selected="true"
-              data-i18n-title="workspaceStageBalancedTitle" title="上下分屏兼顾输入与看图">
-              <span data-i18n="workspaceStageBalanced">兼顾</span>
-            </button>
-            <button type="button" class="workspace-stage-btn" data-stage="review" role="tab" aria-selected="false"
-              data-i18n-title="workspaceStageReviewTitle" title="折叠底部输入栏，全高检视生图效果 (Alt+V)">
-              <span data-i18n="workspaceStageReview">专注看图</span>
-            </button>
-          </div>
-          <button id="workspace-compare-btn" type="button" class="toolbar-btn workspace-action"
-            data-i18n-title="workspaceCompareOutputsTitle" data-i18n-aria="workspaceCompareOutputsTitle" title="Compare generated images">
-            <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-            <span class="btn-text" data-i18n="workspaceCompareOutputs">Compare</span>
+          <button id="add-panel-btn" type="button" class="toolbar-btn workspace-action workspace-add-btn"
+            data-i18n-title="workspaceAddWindow" data-i18n-aria="workspaceAddWindow" title="Add window">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span class="btn-text" data-i18n="workspaceAddWindow">Add window</span>
           </button>
           <button id="new-chat-btn" type="button" class="toolbar-btn workspace-action"
             data-i18n-title="workspaceNewAll" data-i18n-aria="workspaceNewAll" title="New chats for all windows">
             <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>
             <span class="btn-text" data-i18n="workspaceNewAll">New chats</span>
           </button>
+          <button id="workspace-compare-btn" type="button" class="toolbar-btn workspace-action"
+            data-i18n-title="workspaceCompareOutputsTitle" data-i18n-aria="workspaceCompareOutputsTitle" title="Compare generated images">
+            <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            <span class="btn-text" data-i18n="workspaceCompareOutputs">Compare</span>
+          </button>
           <button id="workspace-history-btn" type="button" class="toolbar-btn workspace-action workspace-history-btn"
             data-i18n-title="workspaceHistoryTitle" data-i18n-aria="workspaceHistoryTitle" title="回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)">
             <svg class="history-svg-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
-            <span class="btn-text" data-i18n="workspaceHistory">历史记录</span>
+            <span class="btn-text" data-i18n="workspaceHistoryShort">历史</span>
             <span id="workspace-history-count" class="workspace-history-count" hidden>0</span>
           </button>
           <button id="layout-btn" type="button" class="toolbar-btn workspace-action"
-            data-i18n-title="workspaceLayout" data-i18n-aria="workspaceLayout" title="Layout">
+            data-i18n-title="workspaceLayout" data-i18n-aria="workspaceLayout" title="视图与分屏布局">
             <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
             <span class="btn-text" data-i18n="workspaceLayout">Layout</span>
-          </button>
-          <button id="add-panel-btn" type="button" class="toolbar-btn workspace-action workspace-add-btn"
-            data-i18n-title="workspaceAddWindow" data-i18n-aria="workspaceAddWindow" title="Add window">
-            <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            <span class="btn-text" data-i18n="workspaceAddWindow">Add window</span>
           </button>
           <button id="workspace-tools-btn" type="button" class="toolbar-btn workspace-action"
             popovertarget="workspace-tools-menu" data-i18n-title="workspaceMoreTools" data-i18n-aria="workspaceMoreTools" title="More tools">
@@ -432,35 +451,50 @@
               <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
               <span class="btn-text" data-i18n="workspaceOptimizePrompt">Optimize</span>
             </button>
-            <div class="workspace-tab-ai-group" role="group" aria-label="Tab AI 实时优化与接口设置">
-              <button id="workspace-tab-autocomplete-toggle" type="button" class="input-btn workspace-tab-toggle" aria-pressed="true"
-                data-i18n-title="workspaceTabAutocompleteTitle" data-i18n-aria="workspaceTabAutocompleteTitle"
-                title="输入需求停顿后，AI 自动实时生成完整优化提示词，按 Tab 一键替换">
-                <span class="workspace-tab-dot" aria-hidden="true"></span>
-                <span id="workspace-tab-toggle-label" class="btn-text" data-i18n="workspaceTabAutocomplete">Tab AI 优化</span>
-              </button>
-              <button id="workspace-tab-ai-config-btn" type="button" class="input-btn workspace-tab-config-btn"
-                title="一键配置 AI 接口（支持 DeepSeek / 任意 OpenAI 兼容中转站 / 自动复用插件自定义 API Key）"
-                aria-label="配置 AI 实时优化接口">
-                <span class="material-symbols-outlined" aria-hidden="true">settings</span>
-                <span id="workspace-tab-ai-state" class="workspace-tab-ai-state">配Key</span>
-              </button>
-            </div>
             <button id="prompt-library-btn" type="button" class="input-btn" data-i18n-title="workspacePromptLibrary" data-i18n-aria="workspacePromptLibrary">
               <span class="material-symbols-outlined" aria-hidden="true">star</span>
               <span class="btn-text" data-i18n="workspacePromptLibrary">Prompts</span>
             </button>
-            <button id="composer-history-btn" type="button" class="input-btn workspace-history-trigger"
-              data-i18n-title="workspaceHistoryTitle" data-i18n-aria="workspaceHistoryTitle" title="回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)">
-              <svg class="history-svg-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
-              <span class="btn-text" data-i18n="workspaceHistoryShort">历史</span>
-              <span id="composer-history-count" class="workspace-director-badge" hidden>0</span>
+            <button id="composer-more-tools-btn" type="button" class="input-btn composer-more-tools-btn"
+              popovertarget="composer-more-tools-menu" data-i18n-title="workspaceComposerMoreToolsTitle" title="Tab AI 实时优化、仅填入、历史回溯与视图设置">
+              <span id="composer-ai-live-dot" class="workspace-tab-dot" aria-hidden="true"></span>
+              <span class="btn-text" data-i18n="workspaceComposerMoreTools">更多</span>
+              <span class="material-symbols-outlined composer-more-chevron" aria-hidden="true">expand_less</span>
             </button>
-            <button id="workspace-composer-size-btn" type="button" class="input-btn workspace-composer-size-btn"
-              data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，放大创作输入区 (Alt+I)">
-              <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
-              <span class="btn-text" data-i18n="workspaceExpandCompose">放大输入</span>
-            </button>
+            <div id="composer-more-tools-menu" class="workspace-popover composer-more-popover" popover>
+              <div class="composer-more-section-label">AI 实时补全与辅助工具</div>
+              <div class="workspace-tab-ai-group composer-more-ai-row" role="group" aria-label="Tab AI 实时优化与接口设置">
+                <button id="workspace-tab-autocomplete-toggle" type="button" class="input-btn workspace-tab-toggle" aria-pressed="true"
+                  data-i18n-title="workspaceTabAutocompleteTitle" data-i18n-aria="workspaceTabAutocompleteTitle"
+                  title="输入需求停顿后，AI 自动实时生成完整优化提示词，按 Tab 一键替换">
+                  <span class="workspace-tab-dot" aria-hidden="true"></span>
+                  <span id="workspace-tab-toggle-label" class="btn-text" data-i18n="workspaceTabAutocomplete">Tab AI 优化</span>
+                </button>
+                <button id="workspace-tab-ai-config-btn" type="button" class="input-btn workspace-tab-config-btn"
+                  title="一键配置 AI 接口（支持 DeepSeek / 任意 OpenAI 兼容中转站 / 自动复用插件自定义 API Key）"
+                  aria-label="配置 AI 实时优化接口">
+                  <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+                  <span id="workspace-tab-ai-state" class="workspace-tab-ai-state">配Key</span>
+                </button>
+              </div>
+              <div class="composer-more-actions-list">
+                <button id="fill-input-btn" type="button" class="input-btn composer-more-item">
+                  <span class="material-symbols-outlined" aria-hidden="true">input</span>
+                  <span class="btn-text">仅填入不发送</span>
+                </button>
+                <button id="composer-history-btn" type="button" class="input-btn workspace-history-trigger composer-more-item"
+                  data-i18n-title="workspaceHistoryTitle" data-i18n-aria="workspaceHistoryTitle" title="回溯历史批量生图记录、恢复会话或载入改词 (Alt+H)">
+                  <svg class="history-svg-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 10a6.8 6.8 0 1 0 2-4.8L3.2 7"/><polyline points="3.2 3.4 3.2 7 6.8 7"/><polyline points="10 6.2 10 10 12.8 11.6"/></svg>
+                  <span class="btn-text" data-i18n="workspaceHistory">历史记录</span>
+                  <span id="composer-history-count" class="workspace-director-badge" hidden>0</span>
+                </button>
+                <button id="workspace-composer-size-btn" type="button" class="input-btn workspace-composer-size-btn composer-more-item"
+                  data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，放大创作输入区 (Alt+I)">
+                  <span class="material-symbols-outlined" aria-hidden="true">expand_less</span>
+                  <span class="btn-text" data-i18n="workspaceExpandCompose">放大输入</span>
+                </button>
+              </div>
+            </div>
           </div>
           <div class="workspace-composer-feedback">
             <span id="send-status" class="send-status" role="status"></span>
@@ -515,10 +549,6 @@
             </div>
             <button id="clear-all-btn" type="button" class="clear-btn" data-i18n-title="workspaceClearInputs" data-i18n-aria="workspaceClearInputs">
               <span class="material-symbols-outlined" aria-hidden="true">backspace</span>
-            </button>
-            <button id="fill-input-btn" type="button" class="fill-btn">
-              <span class="material-symbols-outlined" aria-hidden="true">input</span>
-              <span class="btn-text">Fill only</span>
             </button>
             <button id="send-all-btn" type="button" class="send-btn">
               <span class="material-symbols-outlined" aria-hidden="true">send</span>
@@ -651,6 +681,23 @@
           </button>
         </div>
         <div class="modal-body">
+          <div class="workspace-presets workspace-stage-modal-group">
+            <div class="workspace-presets-heading">空间视图比例（也可直接上下拖拽画面中间分割线）</div>
+            <div id="workspace-stage-switcher" class="workspace-stage-switcher workspace-stage-switcher--modal" role="tablist" aria-label="工作区空间模式">
+              <button type="button" class="workspace-stage-btn" data-stage="compose" role="tab" aria-selected="false"
+                data-i18n-title="workspaceStageComposeTitle" title="折叠上方生图窗口，专注写提示词与优化 (Alt+I)">
+                <span data-i18n="workspaceStageCompose">专注输入</span>
+              </button>
+              <button type="button" class="workspace-stage-btn" data-stage="balanced" role="tab" aria-selected="true"
+                data-i18n-title="workspaceStageBalancedTitle" title="上下分屏兼顾输入与看图">
+                <span data-i18n="workspaceStageBalanced">兼顾</span>
+              </button>
+              <button type="button" class="workspace-stage-btn" data-stage="review" role="tab" aria-selected="false"
+                data-i18n-title="workspaceStageReviewTitle" title="折叠底部输入栏，全高检视生图效果 (Alt+V)">
+                <span data-i18n="workspaceStageReview">专注看图</span>
+              </button>
+            </div>
+          </div>
           <div class="workspace-presets">
             <div class="workspace-presets-heading" data-i18n="workspacePresetsHeading">Quick presets</div>
             <div class="workspace-presets-grid">
